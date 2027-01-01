@@ -8,9 +8,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#07090e',
-        surface: '#0d1117',
-        'surface-light': '#161b22',
+        background: 'var(--portfolio-bg, #07090e)',
+        surface: 'var(--portfolio-surface, #0d1117)',
+        'surface-light': 'var(--portfolio-surface-light, #161b22)',
         accent: {
           cyan: '#00f2fe',
           blue: '#4facfe',
@@ -22,9 +22,9 @@ export default {
         muted: '#8b949e',
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['var(--portfolio-font-sans)', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
-        display: ['Cabinet Grotesk', 'Plus Jakarta Sans', 'sans-serif'],
+        display: ['var(--portfolio-font-display)', 'var(--portfolio-font-sans)', 'sans-serif'],
       },
       animation: {
         'marquee': 'marquee 25s linear infinite',
