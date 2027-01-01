@@ -110,6 +110,7 @@ export async function uploadPortfolioFile(
     if (sessionError || !accessToken) {
       return { url: '', error: 'Your admin session has expired. Sign in again and retry.' };
     }
+    if (options.signal?.aborted) return { url: '', error: 'Upload cancelled.' };
 
     const cleanFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const safePrefix = prefix.split('/').filter(Boolean).map((part) => encodeURIComponent(part)).join('/');
