@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { usePortfolio } from '../../../context/PortfolioContext';
 import { 
   Settings, 
@@ -24,6 +24,29 @@ export const SettingsTab: React.FC = () => {
   const customAccent = /^#[0-9a-f]{6}$/i.test(form.themeAccent || '') ? form.themeAccent : '';
   const accentColor = customAccent || accentHexByPreset[form.themeAccent || 'cyan'] || '#06b6d4';
   const selectedAccentPreset = customAccent ? 'custom' : (form.themeAccent || 'cyan');
+
+  // Apply draft theme choices immediately while the admin previews them.
+  // Persistence still happens only when Save Website Settings is selected.
+  useEffect(() => {
+    const applyTheme = (settings: typeof form) => {
+      const root = document.documentElement;
+      const accent = settings.themeAccent || 'cyan';
+      const supportedAccents = ['cyan', 'violet', 'emerald', 'rose', 'amber'];
+      if (/^#[0-9a-f]{6}$/i.test(accent)) {
+        root.dataset.themeAccent = 'custom';
+        root.style.setProperty('--portfolio-accent', accent);
+      } else {
+        root.dataset.themeAccent = supportedAccents.includes(accent) ? accent : 'cyan';
+        root.style.removeProperty('--portfolio-accent');
+      }
+      const fonts = ['plus-jakarta', 'inter', 'space-grotesk'];
+      const appearances = ['midnight', 'charcoal', 'deep-navy'];
+      root.dataset.themeFont = fonts.includes(settings.themeFont) ? settings.themeFont : 'plus-jakarta';
+      root.dataset.themeAppearance = appearances.includes(settings.themeAppearance) ? settings.themeAppearance : 'midnight';
+    };
+    applyTheme(form);
+    return () => applyTheme(data.settings);
+  }, [form.themeAccent, form.themeFont, form.themeAppearance, data.settings]);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -112,7 +135,7 @@ export const SettingsTab: React.FC = () => {
           <Palette className="w-5 h-5" />
           <h5 className="font-bold text-white text-base font-display">Theme Studio</h5>
         </div>
-        <p className="text-xs text-muted font-mono">Change the live site's accent, typography and dark appearance. Save once to sync the theme across devices.</p>
+        <p className="text-xs text-muted font-mono">Live preview: changes apply instantly to the public site while you experiment. They are not saved until you select “Save Website Settings”.</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <label className="block text-[11px] font-mono text-slate-300">ACCENT COLOUR</label>
