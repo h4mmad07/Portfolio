@@ -198,7 +198,7 @@ export async function sendContactInquiry(inquiry: {
   email: string;
   subject?: string;
   message: string;
-}): Promise<{ success: boolean; error?: string }> {
+}): Promise<{ success: boolean; error?: string; notificationSent?: boolean }> {
   try {
     const response = await fetch('/api/contact', {
       method: 'POST',
@@ -206,7 +206,7 @@ export async function sendContactInquiry(inquiry: {
       body: JSON.stringify(inquiry),
     });
     const result = await response.json();
-    return response.ok ? { success: true } : { success: false, error: result.error || 'Could not send your message.' };
+    return response.ok ? { success: true, notificationSent: result.notificationSent === true } : { success: false, error: result.error || 'Could not send your message.' };
   } catch {
     return { success: false, error: 'Could not reach the contact service. Please try again later.' };
   }
