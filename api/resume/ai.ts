@@ -2,6 +2,7 @@ type ResumeMode = 'suggest' | 'generate';
 
 type ResumePortfolio = {
   personal?: { fullName?: string; title?: string; summary?: string };
+  services?: Array<{ id?: string; title?: string; description?: string; technologies?: string[] }>;
   skillCategories?: Array<{ title?: string; skills?: Array<{ name?: string }> }>;
   projects?: Array<{ id?: string; title?: string; category?: string; description?: string; technologies?: string[]; highlights?: string[]; year?: string; featured?: boolean }>;
   experience?: Array<{ id?: string; role?: string; company?: string; period?: string; responsibilities?: string[]; tags?: string[] }>;
@@ -30,6 +31,7 @@ function cleanPortfolio(value: any): ResumePortfolio {
       title: cleanText(personal.title, 160),
       summary: cleanText(personal.summary, 1800),
     },
+    services: Array.isArray(source.services) ? source.services.slice(0, 20).map((item: any) => ({ id: cleanText(item?.id, 100), title: cleanText(item?.title, 160), description: cleanText(item?.description, 800), technologies: cleanList(item?.technologies, 20, 80) })).filter((item: any) => item.id && item.title) : [],
     skillCategories: Array.isArray(source.skillCategories) ? source.skillCategories.slice(0, 20).map((group: any) => ({
       title: cleanText(group?.title, 100),
       skills: Array.isArray(group?.skills) ? group.skills.slice(0, 40).map((skill: any) => ({ name: cleanText(skill?.name, 80) })).filter((skill: any) => skill.name) : [],
@@ -113,7 +115,7 @@ export default async function handler(req: any, res: any) {
 
   const instruction = mode === 'suggest'
     ? 'Suggest up to 5 realistic entry-level or internship job roles supported by this portfolio. Do not infer seniority or qualifications that are not present. Return JSON only with a roles array; each item has title, reason, and match.'
-    : 'Create ATS-friendly tailored resume content for the target role. Select only relevant items by their exact IDs. Rewrite descriptions and bullets for clarity and relevance, but never invent employers, dates, degrees, certifications, tools, metrics, outcomes, responsibilities, or achievements. Do not upgrade skill levels. Use only facts explicitly present in the portfolio. If evidence is weak, omit the claim. Keep summary concise and skills limited to evidenced skills. Choose one-page or two-page based on the amount of relevant source material. Return JSON only matching the requested output structure.';
+    : 'Create a complete, ATS-friendly tailored CV for the target role. Treat the role description as targeting guidance, not as evidence about the candidate. Select the most relevant projects, experience, education and certifications by exact source IDs; prioritize relevance over recency but retain dates and organizations exactly. Rewrite the professional headline and summary to foreground the candidate\'s strongest matching, evidenced capabilities. Select and order the most relevant verified skills, and rewrite project descriptions and experience bullets to emphasize role-relevant work. Never invent employers, dates, degrees, certifications, tools, metrics, outcomes, responsibilities, achievements or proficiency levels. Use only facts explicitly present in the portfolio. If evidence is weak, omit the claim. Include services/focus areas as context for role fit, but do not invent work history from them. Return enough selected evidence for a coherent CV; choose one-page or two-page based on relevant content volume. Return JSON only matching the requested output structure.';
 
   const prompt = [
     'You are a careful professional resume editor.',
@@ -122,7 +124,7 @@ export default async function handler(req: any, res: any) {
     'Never include personal contact details; the website will add those locally.',
     'Required JSON shape: ' + JSON.stringify(outputShape),
     'Target role / description: ' + (target || '(suggest roles from profile)'),
-    'Portfolio source data: ' + JSON.stringify(portfolio),
+    'Portfolio source data (including services and focus areas): ' + JSON.stringify(portfolio),
   ].join('\n\n');
 
   try {
