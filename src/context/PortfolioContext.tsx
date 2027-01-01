@@ -472,7 +472,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_profile').update({
+        const { error } = await supabase.from('portfolio_profile').update({
           full_name: info.fullName,
           first_name: info.firstName,
           title: info.title,
@@ -491,8 +491,10 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           summary: info.summary,
           updated_at: new Date().toISOString()
         }).eq('id', 'main');
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to sync personal info with Supabase:', err);
+        throw err;
       }
     }
   };
