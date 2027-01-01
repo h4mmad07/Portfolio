@@ -502,7 +502,7 @@ export const ExperienceTab: React.FC = () => {
                     <button
                       onClick={() => {
                         if (confirm(`Delete role "${exp.role}"?`)) {
-                          deleteExperience(exp.id);
+                          void deleteExperience(exp.id).catch((err: any) => setSaveError(err.message || 'Could not delete this experience record.'));
                         }
                       }}
                       className="p-1.5 rounded-lg bg-surface-light hover:bg-red-500/20 text-slate-400 hover:text-red-400"
@@ -786,7 +786,7 @@ export const ExperienceTab: React.FC = () => {
                       <button
                         onClick={() => {
                           if (confirm(`Delete degree "${edu.degree}"?`)) {
-                            deleteEducation(edu.id);
+                            void deleteEducation(edu.id).catch((err: any) => setSaveError(err.message || 'Could not delete this education record.'));
                           }
                         }}
                         className="p-1 rounded bg-surface-light hover:bg-red-500/20 text-slate-400 hover:text-red-400"
