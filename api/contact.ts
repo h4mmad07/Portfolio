@@ -36,20 +36,24 @@ export default async function handler(req: any, res: any) {
   const fromEmail = process.env.RESEND_FROM_EMAIL;
   if (resendKey && fromEmail) {
     const safeSubject = (subject || 'New portfolio contact message').replace(/[\\r\\n]+/g, ' ').slice(0, 160);
-    const mail = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: ['mh9456605@gmail.com'],
-        reply_to: email,
-        subject: safeSubject,
-        text: `New message from ${name} <${email}>\\n\\nSubject: ${subject || '(not provided)'}\\n\\n${message}`,
-        html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#111827"><h2>New portfolio message</h2><p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p><p><strong>Subject:</strong> ${escapeHtml(subject || '(not provided)')}</p><hr/><p style="white-space:pre-wrap">${escapeHtml(message)}</p></div>`,
-      }),
-    });
-    notificationSent = mail.ok;
-    if (!mail.ok) console.error('Contact notification email failed:', mail.status);
+    try {
+      const mail = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: ['mh9456605@gmail.com'],
+          reply_to: email,
+          subject: safeSubject,
+          text: `New message from ${name} <${email}>\\n\\nSubject: ${subject || '(not provided)'}\\n\\n${message}`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#111827"><h2>New portfolio message</h2><p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p><p><strong>Subject:</strong> ${escapeHtml(subject || '(not provided)')}</p><hr/><p style="white-space:pre-wrap">${escapeHtml(message)}</p></div>`,
+        }),
+      });
+      notificationSent = mail.ok;
+      if (!mail.ok) console.error('Contact notification email failed:', mail.status);
+    } catch (mailError) {
+      console.error('Contact notification email request failed:', mailError);
+    }
   }
 
   // The message is safely stored even if the email provider is temporarily unavailable.
