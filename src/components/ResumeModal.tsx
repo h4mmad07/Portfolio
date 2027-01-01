@@ -18,6 +18,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
   const [downloadSuccess, setDownloadSuccess] = useState(false);
 
   const [targetRole, setTargetRole] = useState('');
+  const [selectedRole, setSelectedRole] = useState('');
   const [suggestedRoles, setSuggestedRoles] = useState<Array<{ title: string; reason: string; match: string }>>([]);
   const [tailored, setTailored] = useState<any>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
@@ -230,15 +231,15 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              {data.personal.resumeUrl && (
+              {tailored && data.personal.resumeUrl && (
                 <a href={data.personal.resumeUrl} target="_blank" rel="noopener noreferrer" className="hidden rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-200 hover:border-cyan-400/50 sm:inline-flex">
                   Existing CV
                 </a>
               )}
-              <button onClick={handlePrint} className="hidden items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-200 hover:border-white/30 sm:inline-flex" title="Print or save as PDF">
+              <button onClick={handlePrint} disabled={!tailored} className="hidden items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-200 hover:border-white/30 sm:inline-flex" title="Print or save as PDF">
                 <Printer className="h-4 w-4 text-cyan-400" /> Print
               </button>
-              <button onClick={handleDownloadPDF} disabled={isGenerating} className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-slate-950 disabled:opacity-50">
+              <button onClick={handleDownloadPDF} disabled={isGenerating || !tailored} className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-slate-950 disabled:opacity-50">
                 {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : downloadSuccess ? <Check className="h-4 w-4" /> : <Download className="h-4 w-4" />}
                 <span>{isGenerating ? 'Generating…' : downloadSuccess ? 'Downloaded' : 'Download CV'}</span>
               </button>
@@ -258,22 +259,22 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                 {tailored && <button type="button" onClick={() => setTailored(null)} className="text-xs text-cyan-300 hover:text-white">Reset to standard CV</button>}
               </div>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <input value={targetRole} onChange={(event) => setTargetRole(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void handleGenerateTailored(); }} maxLength={1200} placeholder="e.g. Junior React Developer or paste a job description" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400" />
+                <input value={targetRole} onChange={(event) => { setTargetRole(event.target.value); setSelectedRole(''); }} onKeyDown={(event) => { if (event.key === 'Enter') void handleGenerateTailored(); }} maxLength={1200} placeholder="e.g. Junior React Developer or paste a job description" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400" />
                 <button type="button" onClick={() => void handleGenerateTailored()} disabled={isAiLoading || !targetRole.trim()} className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">{isAiLoading ? 'Working…' : 'Tailor my CV'}</button>
                 <button type="button" onClick={handleSuggestRoles} disabled={isAiLoading} className="rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-cyan-400 disabled:opacity-50">Refresh suggestions</button>
               </div>
               {aiError && <p role="alert" className="mt-2 text-xs text-rose-300">{aiError}</p>}
               {suggestedRoles.length > 0 && <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {suggestedRoles.map((role, index) => <button type="button" key={index} onClick={() => { setTargetRole(role.title); void handleGenerateTailored(role.title); }} className="rounded-lg border border-white/10 bg-white/5 p-3 text-left hover:border-cyan-400/60">
+                {suggestedRoles.map((role, index) => <button type="button" key={index} onClick={() => { setTargetRole(role.title); setSelectedRole(role.title); setAiError(''); }} className="rounded-lg border border-white/10 bg-white/5 p-3 text-left hover:border-cyan-400/60">
                   <span className="flex items-center justify-between gap-2 text-sm font-semibold text-white">{role.title}<span className="text-[10px] uppercase tracking-wide text-cyan-300">{role.match} match</span></span>
                   <span className="mt-1 block text-xs leading-5 text-slate-400">{role.reason}</span>
                 </button>)}
               </div>}
-              {tailored && <p className="mt-3 text-xs text-emerald-300">Tailored for: {targetRole} · Suggested length: {tailored.suggestedLength === 'two-page' ? '2 pages' : '1 page'}. You can edit the summary, headline and skills directly in the preview below.</p>}
+              {selectedRole && !tailored && <p className="mt-3 text-xs text-cyan-200">Selected: {selectedRole}. Click <strong>Tailor my CV</strong> to generate your role-specific preview.</p>}\n              {tailored && <p className="mt-3 text-xs text-emerald-300">Tailored for: {targetRole} · Suggested length: {tailored.suggestedLength === 'two-page' ? '2 pages' : '1 page'}. You can edit the summary, headline, skills and project content in the preview below.</p>}
             </div>
           </div>
 
-          <div className="overflow-auto bg-slate-900/70 p-3 sm:p-6 print:bg-white print:p-0">
+          {tailored ? <div className="overflow-auto bg-slate-900/70 p-3 sm:p-6 print:bg-white print:p-0">
             <div
               ref={resumeRef}
               id="ats-resume-document"
@@ -433,7 +434,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               </div>
             </div>
           </div>
-        </motion.div>
+          : <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 bg-slate-900/50 px-6 py-12 text-center print:hidden"><FileText className="h-10 w-10 text-cyan-400" /><p className="text-sm font-semibold text-white">Choose a matching CV title to begin</p><p className="max-w-md text-xs leading-5 text-slate-400">Your CV preview will appear here after you select a role and click Tailor my CV.</p></div>}\n        </motion.div>
       </div>
     </AnimatePresence>
   );
