@@ -241,13 +241,13 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               ref={resumeRef}
               id="ats-resume-document"
               className="mx-auto w-[794px] min-h-[1123px] overflow-hidden bg-white text-slate-900 shadow-xl"
-              style={{ width: '794px', minHeight: '1123px', fontFamily: "Arial, 'Plus Jakarta Sans', sans-serif", color: '#1f2a37' }}
+              style={{ width: '794px', minHeight: tailored?.suggestedLength === 'two-page' ? '2246px' : '1123px', fontFamily: "Arial, 'Plus Jakarta Sans', sans-serif", color: '#1f2a37' }}
             >
               {/* Template header: deep navy band */}
               <header className="relative h-[236px] bg-[#14263d] px-[40px] pt-[40px] text-white">
                 <div className="max-w-[540px] pr-[8px]">
                   <h1 className="text-[42px] font-bold leading-[1.12] tracking-[-1.2px]">{data.personal.fullName}</h1>
-                  <p className="mt-2 text-[17px] leading-6 text-[#c9d6e6]">{tailored?.headline || data.personal.title || 'Computer Science'}</p>
+                  <p className="mt-2 text-[17px] leading-6 text-[#c9d6e6]"><span contentEditable={!!tailored} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, headline: event.currentTarget.textContent || '' }))}>{tailored?.headline || data.personal.title || 'Computer Science'}</span></p>
                   <p className="mt-6 text-[12px] leading-5 text-white">
                     {[data.personal.phone, data.personal.email, data.personal.location].filter(Boolean).join('   |   ')}
                   </p>
@@ -283,7 +283,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                       {(tailoredSkills ? [{ title: 'Relevant Skills', skills: tailoredSkills.map((name: string) => ({ name })) }] : (data.skillCategories || [])).map((category, index) => (
                         <div key={category.id || index} className="resume-item text-[12px] leading-[1.35]">
                           <p className="font-bold text-[#14263d]">{category.title}</p>
-                          <p className="mt-0.5 text-[#1f2a37]">{category.skills.map((skill) => skill.name).join(', ')}</p>
+                          <p className="mt-0.5 text-[#1f2a37]"><span contentEditable={!!tailoredSkills} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, skills: (event.currentTarget.textContent || '').split(',').map((value) => value.trim()).filter(Boolean) }))}>{category.skills.map((skill) => skill.name).join(', ')}</span></p>
                         </div>
                       ))}
                     </div>
