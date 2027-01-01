@@ -874,15 +874,18 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (isConfigured) {
       try {
         const payload: any = { updated_at: new Date().toISOString() };
-        if (settings.siteTitle) payload.site_title = settings.siteTitle;
-        if (settings.metaDescription) payload.meta_description = settings.metaDescription;
-        if (settings.logoText) payload.logo_text = settings.logoText;
-        if (settings.themeAccent) payload.theme_accent = settings.themeAccent;
-        if (settings.sectionsVisibility) payload.sections_visibility = settings.sectionsVisibility;
+        if (settings.siteTitle !== undefined) payload.site_title = settings.siteTitle;
+        if (settings.metaDescription !== undefined) payload.meta_description = settings.metaDescription;
+        if (settings.logoText !== undefined) payload.logo_text = settings.logoText;
+        if (settings.themeAccent !== undefined) payload.theme_accent = settings.themeAccent;
+        if (settings.sectionsVisibility !== undefined) payload.sections_visibility = settings.sectionsVisibility;
 
-        await supabase.from('portfolio_site_settings').update(payload).eq('id', 'settings');
+        const { error } = await supabase.from('portfolio_site_settings')
+          .update(payload).eq('id', 'settings').select('id').single();
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to update site settings in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -892,7 +895,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...data.settings.sectionsVisibility,
       [section]: !data.settings.sectionsVisibility[section]
     };
-    await updateSettings({ sectionsVisibility: updated });
+    try {
+      await updateSettings({ sectionsVisibility: updated });
+    } catch (err) {
+      console.error('Section visibility was updated locally but could not sync to Supabase:', err);
+    }
   };
 
   // Contact Inquiries
