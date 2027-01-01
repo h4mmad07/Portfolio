@@ -782,6 +782,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (error) throw error;
       } catch (err) {
         console.error('Failed to add experience in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -813,6 +814,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (error) throw error;
       } catch (err) {
         console.error('Failed to update experience in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -829,6 +831,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (error) throw error;
       } catch (err) {
         console.error('Failed to delete experience in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -861,6 +864,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (error) throw error;
       } catch (err) {
         console.error('Failed to add education in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -892,6 +896,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (error) throw error;
       } catch (err) {
         console.error('Failed to update education in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -908,6 +913,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (error) throw error;
       } catch (err) {
         console.error('Failed to delete education in Supabase:', err);
+        throw err;
       }
     }
   };
