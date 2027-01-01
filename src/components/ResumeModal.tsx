@@ -17,6 +17,102 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
 
+  const [targetRole, setTargetRole] = useState('');
+  const [suggestedRoles, setSuggestedRoles] = useState<Array<{ title: string; reason: string; match: string }>>([]);
+  const [tailored, setTailored] = useState<any>(null);
+  const [isAiLoading, setIsAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+
+  const aiPortfolio = {
+    personal: { fullName: data.personal.fullName, title: data.personal.title, summary: data.personal.summary },
+    skillCategories: (data.skillCategories || []).map((group) => ({
+      title: group.title,
+      skills: (group.skills || []).map((skill) => ({ name: skill.name })),
+    })),
+    projects: (data.projects || []).filter((item) => item.isPublished !== false).map(({ id, title, category, description, technologies, highlights, year, featured }) => ({
+      id, title, category, description, technologies, highlights, year, featured,
+    })),
+    experience: (data.experience || []).filter((item) => item.isVisible !== false).map(({ id, role, company, period, responsibilities, tags }) => ({
+      id, role, company, period, responsibilities, tags,
+    })),
+    education: (data.education || []).filter((item) => item.isVisible !== false).map(({ id, degree, institution, period, description, qualification, achievements }) => ({
+      id, degree, institution, period, description, qualification, achievements,
+    })),
+    certifications: (data.certifications || []).filter((item) => item.isVisible !== false).map(({ id, title, issuer, issueDate, description, skills }) => ({
+      id, title, issuer, issueDate, description, skills,
+    })),
+  };
+
+  const requestAiResume = async (mode: 'suggest' | 'generate', target = '') => {
+    setIsAiLoading(true);
+    setAiError('');
+    try {
+      const response = await fetch('/api/resume/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, target, portfolio: aiPortfolio }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result?.success) throw new Error(result?.error || 'AI request failed. Please try again.');
+      return result.data;
+    } catch (error: any) {
+      setAiError(error?.message || 'Could not connect to the AI service. Please try again.');
+      return null;
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
+
+  const handleSuggestRoles = async () => {
+    const result = await requestAiResume('suggest');
+    if (Array.isArray(result?.roles)) setSuggestedRoles(result.roles.slice(0, 5));
+  };
+
+  const handleGenerateTailored = async (role = targetRole) => {
+    if (!role.trim()) {
+      setAiError('Enter a target job title or job description first.');
+      return;
+    }
+    const result = await requestAiResume('generate', role.trim());
+    if (!result || typeof result !== 'object') return;
+    const validProjectIds = new Set(aiPortfolio.projects.map((item) => item.id));
+    const validExperienceIds = new Set(aiPortfolio.experience.map((item) => item.id));
+    const validEducationIds = new Set(aiPortfolio.education.map((item) => item.id));
+    const validCertificationIds = new Set(aiPortfolio.certifications.map((item) => item.id));
+    const projectIds = Array.isArray(result.selectedProjectIds) ? result.selectedProjectIds.filter((id: string) => validProjectIds.has(id)) : [];
+    const experienceIds = Array.isArray(result.selectedExperienceIds) ? result.selectedExperienceIds.filter((id: string) => validExperienceIds.has(id)) : [];
+    const educationIds = Array.isArray(result.selectedEducationIds) ? result.selectedEducationIds.filter((id: string) => validEducationIds.has(id)) : [];
+    const certificationIds = Array.isArray(result.selectedCertificationIds) ? result.selectedCertificationIds.filter((id: string) => validCertificationIds.has(id)) : [];
+    setTailored({
+      headline: typeof result.headline === 'string' ? result.headline.slice(0, 160) : data.personal.title,
+      summary: typeof result.summary === 'string' ? result.summary.slice(0, 1200) : data.personal.summary,
+      skills: Array.isArray(result.skills) ? result.skills.filter((item: unknown) => typeof item === 'string').slice(0, 35) : [],
+      selectedProjectIds: projectIds,
+      projectDescriptions: Array.isArray(result.projectDescriptions) ? result.projectDescriptions.filter((item: any) => validProjectIds.has(item?.id) && typeof item?.description === 'string') : [],
+      selectedExperienceIds: experienceIds,
+      experienceHighlights: Array.isArray(result.experienceHighlights) ? result.experienceHighlights.filter((item: any) => validExperienceIds.has(item?.id) && Array.isArray(item?.bullets)) : [],
+      selectedEducationIds: educationIds,
+      selectedCertificationIds: certificationIds,
+      suggestedLength: result.suggestedLength === 'two-page' ? 'two-page' : 'one-page',
+    });
+    setSuggestedRoles([]);
+  };
+
+  const resumeProjects = tailored
+    ? visibleProjects.filter((item) => tailored.selectedProjectIds.includes(item.id))
+      .concat((data.projects || []).filter((item) => item.isPublished !== false && tailored.selectedProjectIds.includes(item.id) && !visibleProjects.some((shown) => shown.id === item.id)))
+    : visibleProjects;
+  const resumeExperience = tailored
+    ? (data.experience || []).filter((item) => item.isVisible !== false && tailored.selectedExperienceIds.includes(item.id))
+    : visibleExperience;
+  const resumeEducation = tailored
+    ? (data.education || []).filter((item) => item.isVisible !== false && tailored.selectedEducationIds.includes(item.id))
+    : visibleEducation;
+  const resumeCertifications = tailored
+    ? (data.certifications || []).filter((item) => item.isVisible !== false && tailored.selectedCertificationIds.includes(item.id))
+    : visibleCertifications;
+  const tailoredSkills = tailored?.skills?.length ? tailored.skills : null;
+
   const visibleProjects = (data.projects || [])
     .filter((project) => project.isPublished !== false)
     .sort((a, b) => Number(b.featured) - Number(a.featured) || (a.displayOrder ?? 999) - (b.displayOrder ?? 999))
@@ -115,6 +211,31 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
             </div>
           </div>
 
+          <div className="border-b border-white/10 bg-slate-900/80 p-4 sm:px-6">
+            <div className="mx-auto max-w-4xl">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-sm font-bold text-white">AI-tailored CV</h4>
+                  <p className="mt-1 text-xs text-slate-400">Choose a target role. AI will select relevant evidence from your published portfolio.</p>
+                </div>
+                {tailored && <button type="button" onClick={() => setTailored(null)} className="text-xs text-cyan-300 hover:text-white">Reset to standard CV</button>}
+              </div>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <input value={targetRole} onChange={(event) => setTargetRole(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void handleGenerateTailored(); }} placeholder="e.g. Junior React Developer or paste a job description" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400" />
+                <button type="button" onClick={() => void handleGenerateTailored()} disabled={isAiLoading || !targetRole.trim()} className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">{isAiLoading ? 'Working…' : 'Tailor my CV'}</button>
+                <button type="button" onClick={() => void handleSuggestRoles()} disabled={isAiLoading} className="rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-cyan-400 disabled:opacity-50">{isAiLoading ? 'Please wait…' : 'Suggest roles'}</button>
+              </div>
+              {aiError && <p role="alert" className="mt-2 text-xs text-rose-300">{aiError}</p>}
+              {suggestedRoles.length > 0 && <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {suggestedRoles.map((role, index) => <button type="button" key={index} onClick={() => { setTargetRole(role.title); void handleGenerateTailored(role.title); }} className="rounded-lg border border-white/10 bg-white/5 p-3 text-left hover:border-cyan-400/60">
+                  <span className="flex items-center justify-between gap-2 text-sm font-semibold text-white">{role.title}<span className="text-[10px] uppercase tracking-wide text-cyan-300">{role.match} match</span></span>
+                  <span className="mt-1 block text-xs leading-5 text-slate-400">{role.reason}</span>
+                </button>)}
+              </div>}
+              {tailored && <p className="mt-3 text-xs text-emerald-300">Tailored for: {targetRole} · Suggested length: {tailored.suggestedLength === 'two-page' ? '2 pages' : '1 page'}. You can edit the summary, headline and skills directly in the preview below.</p>}
+            </div>
+          </div>
+
           <div className="overflow-auto bg-slate-900/70 p-3 sm:p-6 print:bg-white print:p-0">
             <div
               ref={resumeRef}
@@ -126,7 +247,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               <header className="relative h-[236px] bg-[#14263d] px-[40px] pt-[40px] text-white">
                 <div className="max-w-[540px] pr-[8px]">
                   <h1 className="text-[42px] font-bold leading-[1.12] tracking-[-1.2px]">{data.personal.fullName}</h1>
-                  <p className="mt-2 text-[17px] leading-6 text-[#c9d6e6]">{data.personal.title || 'Computer Science'}</p>
+                  <p className="mt-2 text-[17px] leading-6 text-[#c9d6e6]">{tailored?.headline || data.personal.title || 'Computer Science'}</p>
                   <p className="mt-6 text-[12px] leading-5 text-white">
                     {[data.personal.phone, data.personal.email, data.personal.location].filter(Boolean).join('   |   ')}
                   </p>
@@ -159,7 +280,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                     <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Technical Skills</h2>
                     <div className="my-3 h-px bg-[#c9d2de]" />
                     <div className="space-y-2">
-                      {(data.skillCategories || []).map((category, index) => (
+                      {(tailoredSkills ? [{ title: 'Relevant Skills', skills: tailoredSkills.map((name: string) => ({ name })) }] : (data.skillCategories || [])).map((category, index) => (
                         <div key={category.id || index} className="resume-item text-[12px] leading-[1.35]">
                           <p className="font-bold text-[#14263d]">{category.title}</p>
                           <p className="mt-0.5 text-[#1f2a37]">{category.skills.map((skill) => skill.name).join(', ')}</p>
@@ -178,12 +299,12 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                     </section>
                   )}
 
-                  {visibleEducation.length > 0 && (
+                  {resumeEducation.length > 0 && (
                     <section className="resume-section">
                       <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Education</h2>
                       <div className="my-3 h-px bg-[#c9d2de]" />
                       <div className="space-y-4">
-                        {visibleEducation.map((education, index) => (
+                        {resumeEducation.map((education, index) => (
                           <div key={education.id || index} className="resume-item text-[12px] leading-[1.4]">
                             <p className="font-bold text-[#14263d]">{education.degree}</p>
                             <p className="mt-0.5 text-[#1f2a37]">{education.institution}</p>
@@ -202,26 +323,26 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                 </aside>
 
                 <main className="px-[40px] py-[30px]">
-                  {data.personal.summary && (
+                  {(tailored?.summary || data.personal.summary) && (
                     <section className="resume-section mb-7">
                       <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Professional Summary</h2>
                       <div className="my-3 h-px bg-[#c9d2de]" />
-                      <p className="text-[12px] leading-[1.55] text-[#1f2a37]">{data.personal.summary}</p>
+                      <p className="text-[12px] leading-[1.55] text-[#1f2a37]"><span contentEditable={!!tailored} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, summary: event.currentTarget.textContent || '' }))}>{tailored?.summary || data.personal.summary}</span></p>
                     </section>
                   )}
 
-                  {visibleProjects.length > 0 && (
+                  {resumeProjects.length > 0 && (
                     <section className="resume-section mb-7">
                       <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Selected Projects</h2>
                       <div className="my-3 h-px bg-[#c9d2de]" />
                       <div className="space-y-5">
-                        {visibleProjects.map((project) => (
+                        {resumeProjects.map((project) => (
                           <div key={project.id} className="resume-item">
                             <div className="flex flex-wrap items-baseline gap-x-2">
                               <h3 className="text-[12px] font-bold text-[#14263d]">{project.title}</h3>
                               <span className="text-[11px] text-[#5b6675]">{project.category} · {project.technologies.slice(0, 4).join(', ')}</span>
                             </div>
-                            <p className="mt-1 text-[11.5px] leading-[1.45] text-[#1f2a37]">{project.description}</p>
+                            <p className="mt-1 text-[11.5px] leading-[1.45] text-[#1f2a37]">{tailored?.projectDescriptions?.find((item: any) => item.id === project.id)?.description || project.description}</p>
                             {project.highlights?.length > 0 && (
                               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] leading-[1.4] text-[#1f2a37]">
                                 {project.highlights.slice(0, 2).map((highlight, index) => <li key={index}>{highlight}</li>)}
@@ -233,18 +354,18 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                     </section>
                   )}
 
-                  {visibleExperience.length > 0 && (
+                  {resumeExperience.length > 0 && (
                     <section className="resume-section mb-7">
                       <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Experience</h2>
                       <div className="my-3 h-px bg-[#c9d2de]" />
                       <div className="space-y-3">
-                        {visibleExperience.map((experience) => (
+                        {resumeExperience.map((experience) => (
                           <div key={experience.id} className="resume-item">
                             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                               <h3 className="text-[12px] font-bold text-[#14263d]">{experience.role} · {experience.company}</h3>
                               <span className="text-[11px] text-[#5b6675]">{experience.period}</span>
                             </div>
-                            {experience.responsibilities.slice(0, 2).map((item, index) => (
+                            {(tailored?.experienceHighlights?.find((item: any) => item.id === experience.id)?.bullets || experience.responsibilities).slice(0, 3).map((item: string, index: number) => (
                               <p key={index} className="mt-1 text-[11px] leading-[1.4] text-[#1f2a37]">• {item}</p>
                             ))}
                           </div>
@@ -253,12 +374,12 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                     </section>
                   )}
 
-                  {visibleCertifications.length > 0 && (
+                  {resumeCertifications.length > 0 && (
                     <section className="resume-section">
                       <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Certifications & Achievements</h2>
                       <div className="my-3 h-px bg-[#c9d2de]" />
                       <ul className="space-y-2 text-[11.5px] leading-[1.4] text-[#1f2a37]">
-                        {visibleCertifications.map((certification) => (
+                        {resumeCertifications.map((certification) => (
                           <li key={certification.id}>
                             <span className="font-bold text-[#14263d]">{certification.title}</span>
                             {certification.issuer ? ` — ${certification.issuer}` : ''}
