@@ -236,6 +236,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           };
           if (p.stats) next.stats = p.stats;
           if (p.social_links) next.socialLinks = p.social_links;
+          if (Array.isArray(p.skill_categories)) next.skillCategories = p.skill_categories;
         }
 
         if (projectsRes.data && projectsRes.data.length > 0) {
@@ -318,6 +319,12 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             location: row.location || '',
             badge: row.badge || 'In Progress',
             description: row.description || '',
+            qualification: row.qualification || '',
+            boardUniversity: row.board_university || '',
+            gradeCgpa: row.grade_cgpa || '',
+            totalMarksScale: row.total_marks_scale || '',
+            achievements: row.achievements || '',
+            institutionWebsite: row.institution_website || '',
             displayOrder: row.display_order ?? 0,
             isVisible: row.is_visible ?? true
           }));
@@ -708,6 +715,15 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Skills
   const updateSkillCategories = async (skillCategories: SkillCategory[]) => {
     setData((prev) => ({ ...prev, skillCategories }));
+    if (isConfigured) {
+      const { error } = await supabase.from('portfolio_profile')
+        .update({ skill_categories: skillCategories, updated_at: new Date().toISOString() })
+        .eq('id', 'main');
+      if (error) {
+        console.error('Failed to sync skill categories with Supabase:', error);
+        throw error;
+      }
+    }
   };
 
   const updateMarqueeSkills = async (marqueeSkills: string[]) => {
@@ -816,6 +832,12 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           location: newEdu.location,
           badge: newEdu.badge,
           description: newEdu.description || '',
+          qualification: newEdu.qualification || '',
+          board_university: newEdu.boardUniversity || '',
+          grade_cgpa: newEdu.gradeCgpa || '',
+          total_marks_scale: newEdu.totalMarksScale || '',
+          achievements: newEdu.achievements || '',
+          institution_website: newEdu.institutionWebsite || '',
           display_order: (data.education.length + 1),
           is_visible: newEdu.isVisible
         }]);
@@ -840,6 +862,12 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (updated.location !== undefined) payload.location = updated.location;
         if (updated.badge !== undefined) payload.badge = updated.badge;
         if (updated.description !== undefined) payload.description = updated.description;
+        if (updated.qualification !== undefined) payload.qualification = updated.qualification;
+        if (updated.boardUniversity !== undefined) payload.board_university = updated.boardUniversity;
+        if (updated.gradeCgpa !== undefined) payload.grade_cgpa = updated.gradeCgpa;
+        if (updated.totalMarksScale !== undefined) payload.total_marks_scale = updated.totalMarksScale;
+        if (updated.achievements !== undefined) payload.achievements = updated.achievements;
+        if (updated.institutionWebsite !== undefined) payload.institution_website = updated.institutionWebsite;
         if (updated.isVisible !== undefined) payload.is_visible = updated.isVisible;
 
         await supabase.from('portfolio_education').update(payload).eq('id', id);
