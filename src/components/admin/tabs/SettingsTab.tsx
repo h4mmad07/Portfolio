@@ -17,11 +17,22 @@ export const SettingsTab: React.FC = () => {
   const { data, updateSettings, toggleSectionVisibility, isConfigured } = usePortfolio();
   const [form, setForm] = useState(data.settings);
   const [saved, setSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const handleSave = async () => {
-    await updateSettings(form);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setIsSaving(true);
+    setSaveError('');
+    setSaved(false);
+    try {
+      await updateSettings(form);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err: any) {
+      setSaveError(err.message || 'Could not save settings to the cloud. Your local changes are still cached.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const sectionsList: Array<{ key: keyof typeof data.settings.sectionsVisibility; label: string; desc: string }> = [
@@ -48,12 +59,19 @@ export const SettingsTab: React.FC = () => {
         <button
           type="button"
           onClick={handleSave}
+          disabled={isSaving}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg transition-all"
         >
-          {saved ? <Check className="w-4 h-4 text-emerald-950" /> : <Save className="w-4 h-4" />}
-          <span>{saved ? 'Saved Settings!' : 'Save Website Settings'}</span>
+          {isSaving ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-900/30 border-t-slate-900" /> : saved ? <Check className="w-4 h-4 text-emerald-950" /> : <Save className="w-4 h-4" />}
+          <span>{isSaving ? 'Saving…' : saved ? (isConfigured ? 'Saved to Cloud' : 'Saved Locally') : 'Save Website Settings'}</span>
         </button>
       </div>
+
+      {saveError && (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+          {saveError}
+        </div>
+      )}
 
       {/* Cloud Status Banner */}
       <div className="p-5 rounded-2xl bg-surface border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
