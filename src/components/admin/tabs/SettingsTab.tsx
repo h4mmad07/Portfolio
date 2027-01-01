@@ -18,8 +18,7 @@ export const SettingsTab: React.FC = () => {
   const [form, setForm] = useState(data.settings);
   const [saved, setSaved] = useState(false);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = async () => {
     await updateSettings(form);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
@@ -47,6 +46,7 @@ export const SettingsTab: React.FC = () => {
           </p>
         </div>
         <button
+          type="button"
           onClick={handleSave}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg transition-all"
         >
@@ -97,10 +97,12 @@ export const SettingsTab: React.FC = () => {
           {sectionsList.map((sec) => {
             const isVisible = data.settings?.sectionsVisibility?.[sec.key] !== false;
             return (
-              <div
+              <button
+                type="button"
                 key={sec.key}
                 onClick={() => toggleSectionVisibility(sec.key)}
-                className={`p-3.5 rounded-2xl border cursor-pointer flex items-center justify-between transition-all select-none ${
+                aria-pressed={isVisible}
+                className={`w-full text-left p-3.5 rounded-2xl border cursor-pointer flex items-center justify-between transition-all select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                   isVisible
                     ? 'bg-surface-light border-cyan-500/40 hover:border-cyan-400'
                     : 'bg-surface/50 border-white/5 opacity-60 hover:opacity-100'
@@ -117,14 +119,14 @@ export const SettingsTab: React.FC = () => {
                 <div className="text-cyan-400 flex-shrink-0 ml-3">
                   {isVisible ? <ToggleRight className="w-6 h-6 text-cyan-400" /> : <ToggleLeft className="w-6 h-6 text-slate-500" />}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
       </div>
 
       {/* SEO & Brand Tokens */}
-      <form onSubmit={handleSave} className="p-6 rounded-3xl bg-surface border border-white/10 space-y-4">
+      <form onSubmit={(event) => { event.preventDefault(); void handleSave(); }} className="p-6 rounded-3xl bg-surface border border-white/10 space-y-4">
         <div className="flex items-center gap-2 text-purple-400">
           <Globe className="w-5 h-5" />
           <h5 className="font-bold text-white text-base font-display">Brand & Search Engine Optimization (SEO)</h5>
