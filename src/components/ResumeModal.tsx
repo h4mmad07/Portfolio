@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Download, Printer, FileText, Check, Loader2 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
@@ -25,6 +25,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
 
   const aiPortfolio = {
     personal: { fullName: data.personal.fullName, title: data.personal.title, summary: data.personal.summary },
+    services: (data.services || []).filter((item) => item.isVisible !== false).map(({ id, title, description, technologies }) => ({ id, title, description, technologies })),
     skillCategories: (data.skillCategories || []).map((group) => ({
       title: group.title,
       skills: (group.skills || []).map((skill) => ({ name: skill.name })),
@@ -42,6 +43,35 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
       id, title, issuer, issueDate, description, skills,
     })),
   };
+
+  const roleSuggestions = useMemo(() => {
+    const sourceText = [
+      data.personal.title, data.personal.summary,
+      ...(data.skillCategories || []).flatMap((group) => [group.title, ...(group.skills || []).map((skill) => skill.name)]),
+      ...(data.services || []).filter((item) => item.isVisible !== false).flatMap((item) => [item.title, item.description, ...(item.technologies || [])]),
+      ...(data.projects || []).filter((item) => item.isPublished !== false).flatMap((item) => [item.title, item.category, item.description, ...(item.technologies || [])]),
+    ].join(' ').toLowerCase();
+    const candidates = [
+      { title: 'Software Developer', reason: 'Matches your programming, OOP, software design and application projects.', terms: ['c++','c#','oop','software','programming','desktop','data structures'] },
+      { title: 'Frontend Developer', reason: 'Matches your React, TypeScript and interactive portfolio development.', terms: ['react','typescript','javascript','tailwind','frontend','three.js'] },
+      { title: 'Python / Machine Learning Intern', reason: 'Matches your Python, data analysis and machine-learning work.', terms: ['python','machine learning','scikit','pandas','numpy','opencv','data analysis'] },
+      { title: 'Unity Game Developer', reason: 'Matches your Unity, C# and real-time 3D development experience.', terms: ['unity','blender','game','3d','c#','physics','shaders'] },
+      { title: 'Database Developer', reason: 'Matches your SQL, relational database and data-management projects.', terms: ['sql','database','mysql','relational','stored procedures','normalization'] },
+      { title: 'Multimedia / Video Editor', reason: 'Matches your institutional video production and post-production experience.', terms: ['video','premiere','editing','motion graphics','color grading','storyboarding'] },
+    ];
+    return candidates.map((candidate) => ({ ...candidate, score: candidate.terms.filter((term) => sourceText.includes(term)).length }))
+      .filter((candidate) => candidate.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5)
+      .map(({ title, reason, score }) => ({ title, reason, match: score >= 3 ? 'high' : 'medium' }));
+  }, [data]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSuggestedRoles(roleSuggestions);
+      setAiError('');
+    }
+  }, [isOpen, roleSuggestions]);
 
   const requestAiResume = async (mode: 'suggest' | 'generate', target = '') => {
     setIsAiLoading(true);
@@ -230,7 +260,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input value={targetRole} onChange={(event) => setTargetRole(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void handleGenerateTailored(); }} maxLength={1200} placeholder="e.g. Junior React Developer or paste a job description" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400" />
                 <button type="button" onClick={() => void handleGenerateTailored()} disabled={isAiLoading || !targetRole.trim()} className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">{isAiLoading ? 'Working…' : 'Tailor my CV'}</button>
-                <button type="button" onClick={() => void handleSuggestRoles()} disabled={isAiLoading} className="rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-cyan-400 disabled:opacity-50">{isAiLoading ? 'Please wait…' : 'Suggest roles'}</button>
+                <button type="button" onClick={handleSuggestRoles} disabled={isAiLoading} className="rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-cyan-400 disabled:opacity-50">Refresh suggestions</button>
               </div>
               {aiError && <p role="alert" className="mt-2 text-xs text-rose-300">{aiError}</p>}
               {suggestedRoles.length > 0 && <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -255,12 +285,15 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                 <div className="max-w-[540px] pr-[8px]">
                   <h1 className="text-[42px] font-bold leading-[1.12] tracking-[-1.2px]">{data.personal.fullName}</h1>
                   <p className="mt-2 text-[17px] leading-6 text-[#c9d6e6]"><span contentEditable={!!tailored} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, headline: event.currentTarget.textContent || '' }))}>{tailored?.headline || data.personal.title || 'Computer Science'}</span></p>
-                  <p className="mt-6 text-[12px] leading-5 text-white">
-                    {[data.personal.phone, data.personal.email, data.personal.location].filter(Boolean).join('   |   ')}
-                  </p>
-                  <p className="mt-1 break-all text-[12px] leading-5 text-white">
-                    {[linkedInUrl, githubUrl].filter(Boolean).join('   |   ')}
-                  </p>
+                  <div className="mt-6 flex flex-wrap gap-x-3 gap-y-1 text-[12px] leading-5 text-white">
+                    {data.personal.phone && <span>{data.personal.phone}</span>}
+                    {data.personal.email && <a className="underline decoration-white/50 underline-offset-2 hover:text-cyan-200" href={data.personal.email.startsWith('mailto:') ? data.personal.email : `mailto:${data.personal.email}`}>{data.personal.email.replace(/^mailto:/, '')}</a>}
+                    {data.personal.location && <span>{data.personal.location}</span>}
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 break-all text-[12px] leading-5 text-white">
+                    {linkedInUrl && <a className="underline decoration-white/50 underline-offset-2 hover:text-cyan-200" href={linkedInUrl} target="_blank" rel="noopener noreferrer">LinkedIn</a>}
+                    {githubUrl && <a className="underline decoration-white/50 underline-offset-2 hover:text-cyan-200" href={githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>}
+                  </div>
                 </div>
                 <div className="absolute right-[30px] top-[32px] flex h-[172px] w-[172px] items-center justify-center overflow-hidden rounded-full bg-[#2a4363] p-[8px]">
                   <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#e4eaf2]">
