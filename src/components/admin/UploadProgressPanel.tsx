@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshCw, XCircle } from 'lucide-react';
-import type { UploadProgress } from '../../../lib/supabase';
+import type { UploadProgress } from '../../lib/supabase';
 
 const formatBytes = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`;
