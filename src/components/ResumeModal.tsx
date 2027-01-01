@@ -187,9 +187,13 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                           <div key={education.id || index} className="resume-item text-[12px] leading-[1.4]">
                             <p className="font-bold text-[#14263d]">{education.degree}</p>
                             <p className="mt-0.5 text-[#1f2a37]">{education.institution}</p>
+                            {education.qualification && <p className="mt-0.5 text-[#1f2a37]">{education.qualification}</p>}
+                            {education.boardUniversity && <p className="mt-0.5 text-[#5b6675]">{education.boardUniversity}</p>}
                             <p className="mt-0.5 text-[#5b6675]">{education.period}</p>
                             {education.location && <p className="text-[#5b6675]">{education.location}</p>}
-                            {education.gradeCgpa && <p className="mt-1 text-[#1f2a37]">CGPA: {education.gradeCgpa}{education.totalMarksScale ? ` / ${education.totalMarksScale}` : ''}</p>}
+                            {education.gradeCgpa && <p className="mt-1 text-[#1f2a37]">Grade / CGPA: {education.gradeCgpa}{education.totalMarksScale ? ` / ${education.totalMarksScale}` : ''}</p>}
+                            {education.achievements && <p className="mt-1 text-[#1f2a37]">{education.achievements}</p>}
+                            {education.institutionWebsite && <p className="mt-0.5 break-all text-[#5b6675]">{education.institutionWebsite}</p>}
                           </div>
                         ))}
                       </div>
