@@ -53,8 +53,8 @@
 /* Printable Resume Clean Rules */
 @media print {
   @page {
-    margin: 12mm 15mm;
-    size: auto;
+    margin: 0;
+    size: A4 portrait;
   }
 
   html, body {
@@ -65,11 +65,16 @@
     overflow: visible !important;
   }
 
-  /* Hide everything except the print resume container */
-  header, 
-  main, 
-  footer, 
-  canvas, 
+  /* Keep the CV itself visible without hiding its semantic header/main elements. */
+  body * {
+    visibility: hidden !important;
+  }
+
+  #ats-resume-document,
+  #ats-resume-document * {
+    visibility: visible !important;
+  }
+
   .print-hidden,
   .custom-cursor,
   .particle-bg {
@@ -93,9 +98,9 @@
     background: transparent !important;
     max-height: none !important;
     overflow: visible !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
+    width: 794px !important;
+    max-width: 794px !important;
+    margin: 0 auto !important;
     padding: 0 !important;
   }
 
