@@ -141,6 +141,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
       suggestedLength: result.suggestedLength === 'two-page' ? 'two-page' : 'one-page',
     });
     setSuggestedRoles([]);
+    setShowAiSuggestions(false);
   };
 
   const visibleProjects = (data.projects || [])
