@@ -1,6 +1,6 @@
 -- Persist editable CV/profile fields that were previously only kept in browser cache.
 alter table public.portfolio_profile
-  add column if not exists skill_categories jsonb not null default '[]'::jsonb;
+  add column if not exists skill_categories jsonb;
 
 alter table public.portfolio_education
   add column if not exists qualification text,
