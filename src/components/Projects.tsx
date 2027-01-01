@@ -12,7 +12,10 @@ import {
   Activity,
   Image as ImageIcon,
   Play,
-  Film
+  Film,
+  Search,
+  ArrowDownWideNarrow,
+  X
 } from 'lucide-react';
 import { SectionHeader } from './ui/SectionHeader';
 import { Project } from '../types/portfolio';
@@ -29,6 +32,8 @@ const isVideoUrl = (url: string): boolean => {
 export const Projects: React.FC = () => {
   const { data } = usePortfolio();
   const [selectedFilter, setSelectedFilter] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortOrder, setSortOrder] = useState<'featured' | 'newest' | 'oldest' | 'title'>('featured');
   const [activeModalProject, setActiveModalProject] = useState<Project | null>(null);
 
   if (!data.settings?.sectionsVisibility?.projects) return null;
@@ -39,9 +44,27 @@ export const Projects: React.FC = () => {
   // Extract unique categories dynamically
   const categories = ['All', ...Array.from(new Set(publishedProjects.map((p) => p.category)))];
 
-  const filteredProjects = selectedFilter === 'All'
-    ? publishedProjects
-    : publishedProjects.filter((p) => p.category === selectedFilter);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredProjects = publishedProjects
+    .filter((p) => selectedFilter === 'All' || p.category === selectedFilter)
+    .filter((p) => {
+      if (!normalizedQuery) return true;
+      const searchable = [
+        p.title,
+        p.description,
+        p.category,
+        p.year,
+        ...(p.technologies || []),
+        ...(p.highlights || [])
+      ].join(' ').toLowerCase();
+      return searchable.includes(normalizedQuery);
+    })
+    .sort((a, b) => {
+      if (sortOrder === 'newest') return Number.parseInt(b.year, 10) - Number.parseInt(a.year, 10);
+      if (sortOrder === 'oldest') return Number.parseInt(a.year, 10) - Number.parseInt(b.year, 10);
+      if (sortOrder === 'title') return a.title.localeCompare(b.title);
+      return Number(a.featured) - Number(b.featured) || (a.displayOrder ?? 9999) - (b.displayOrder ?? 9999);
+    });
 
   const getCategoryIcon = (cat: string) => {
     switch (cat) {
@@ -63,8 +86,38 @@ export const Projects: React.FC = () => {
           subtitle="Explore selected applications, 3D interactive games, machine learning pipelines, and desktop architectures."
         />
 
+        {/* Search and sort */}
+        <div className="max-w-3xl mx-auto mb-7 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3">
+          <label className="relative block">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" aria-hidden="true" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search projects, technologies, or keywords..."
+              aria-label="Search projects"
+              className="w-full rounded-xl border border-white/10 bg-surface-light/70 py-3 pl-11 pr-10 text-sm text-white placeholder:text-muted outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear project search" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </label>
+          <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-surface-light/70 px-3 text-xs text-slate-300">
+            <ArrowDownWideNarrow className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+            <span className="sr-only">Sort projects</span>
+            <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value as typeof sortOrder)} className="min-w-32 bg-transparent py-3 text-sm text-white outline-none">
+              <option value="featured" className="bg-slate-900">Featured order</option>
+              <option value="newest" className="bg-slate-900">Newest first</option>
+              <option value="oldest" className="bg-slate-900">Oldest first</option>
+              <option value="title" className="bg-slate-900">Title A–Z</option>
+            </select>
+          </label>
+        </div>
+
         {/* Category Pills */}
-        <div className="flex flex-wrap justify-center gap-2 mb-12">
+        <div className="flex flex-wrap justify-center gap-2 mb-8">
           {categories.map((cat) => (
             <button
               key={cat}
@@ -80,7 +133,20 @@ export const Projects: React.FC = () => {
           ))}
         </div>
 
-        {/* Project Cards Grid */}
+        {/* Results count and project cards */}
+        <p className="mb-6 text-center text-xs font-mono text-muted" aria-live="polite">
+          Showing {filteredProjects.length} of {publishedProjects.length} projects
+        </p>
+        {filteredProjects.length === 0 ? (
+          <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-white/15 bg-surface/60 px-6 py-12 text-center">
+            <Search className="mx-auto mb-3 h-7 w-7 text-muted" aria-hidden="true" />
+            <h3 className="text-base font-semibold text-white">No matching projects</h3>
+            <p className="mt-2 text-sm text-muted">Try another keyword or clear the selected category.</p>
+            <button type="button" onClick={() => { setSearchQuery(''); setSelectedFilter('All'); }} className="mt-5 rounded-lg border border-cyan-400/30 px-4 py-2 text-xs font-semibold text-cyan-300 hover:bg-cyan-400/10">
+              Clear filters
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredProjects.map((project, idx) => (
             <motion.div
@@ -207,6 +273,7 @@ export const Projects: React.FC = () => {
             </motion.div>
           ))}
         </div>
+        )}
 
       </div>
 
