@@ -26,5 +26,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Dependency security audit
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e "const report = require('/tmp/npm-audit.json'); console.log(JSON.stringify(report.vulnerabilities || {}, null, 2));"
       - name: Build production bundle
         run: npm run build
