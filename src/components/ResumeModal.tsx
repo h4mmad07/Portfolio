@@ -130,7 +130,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
   const resumeCertifications = tailored
     ? (data.certifications || []).filter((item) => item.isVisible !== false && tailored.selectedCertificationIds.includes(item.id))
     : visibleCertifications;
-  const tailoredSkills = tailored?.skills?.length ? tailored.skills : null;
+  const tailoredSkills = tailored ? tailored.skills : null;
 
   const handleDownloadPDF = async () => {
     if (!resumeRef.current) return;
@@ -221,7 +221,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                 {tailored && <button type="button" onClick={() => setTailored(null)} className="text-xs text-cyan-300 hover:text-white">Reset to standard CV</button>}
               </div>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <input value={targetRole} onChange={(event) => setTargetRole(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void handleGenerateTailored(); }} placeholder="e.g. Junior React Developer or paste a job description" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400" />
+                <input value={targetRole} onChange={(event) => setTargetRole(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void handleGenerateTailored(); }} maxLength={1200} placeholder="e.g. Junior React Developer or paste a job description" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-cyan-400" />
                 <button type="button" onClick={() => void handleGenerateTailored()} disabled={isAiLoading || !targetRole.trim()} className="rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">{isAiLoading ? 'Working…' : 'Tailor my CV'}</button>
                 <button type="button" onClick={() => void handleSuggestRoles()} disabled={isAiLoading} className="rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-cyan-400 disabled:opacity-50">{isAiLoading ? 'Please wait…' : 'Suggest roles'}</button>
               </div>
@@ -241,7 +241,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               ref={resumeRef}
               id="ats-resume-document"
               className="mx-auto w-[794px] min-h-[1123px] bg-white text-slate-900 shadow-xl"
-              style={{ width: '794px', minHeight: tailored?.suggestedLength === 'two-page' ? '2246px' : '1123px', fontFamily: "Arial, 'Plus Jakarta Sans', sans-serif", color: '#1f2a37' }}
+              style={{ width: '794px', minHeight: '1123px', fontFamily: "Arial, 'Plus Jakarta Sans', sans-serif", color: '#1f2a37' }}
             >
               {/* Template header: deep navy band */}
               <header className="relative h-[236px] bg-[#14263d] px-[40px] pt-[40px] text-white">
@@ -280,10 +280,10 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                     <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Technical Skills</h2>
                     <div className="my-3 h-px bg-[#c9d2de]" />
                     <div className="space-y-2">
-                      {(tailoredSkills ? [{ id: 'tailored-skills', title: 'Relevant Skills', skills: tailoredSkills.map((name: string) => ({ name })) }] : (data.skillCategories || [])).map((category, index) => (
+                      {(tailoredSkills !== null ? [{ id: 'tailored-skills', title: 'Relevant Skills', skills: tailoredSkills.map((name: string) => ({ name })) }] : (data.skillCategories || [])).map((category, index) => (
                         <div key={category.id || index} className="resume-item text-[12px] leading-[1.35]">
                           <p className="font-bold text-[#14263d]">{category.title}</p>
-                          <p className="mt-0.5 text-[#1f2a37]"><span contentEditable={!!tailoredSkills} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, skills: (event.currentTarget.textContent || '').split(',').map((value) => value.trim()).filter(Boolean) }))}>{category.skills.map((skill) => skill.name).join(', ')}</span></p>
+                          <p className="mt-0.5 text-[#1f2a37]"><span contentEditable={tailoredSkills !== null} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, skills: (event.currentTarget.textContent || '').split(',').map((value) => value.trim()).filter(Boolean) }))}>{category.skills.map((skill) => skill.name).join(', ')}</span></p>
                         </div>
                       ))}
                     </div>
@@ -342,7 +342,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                               <h3 className="text-[12px] font-bold text-[#14263d]">{project.title}</h3>
                               <span className="text-[11px] text-[#5b6675]">{project.category} · {project.technologies.slice(0, 4).join(', ')}</span>
                             </div>
-                            <p className="mt-1 text-[11.5px] leading-[1.45] text-[#1f2a37]">{tailored?.projectDescriptions?.find((item: any) => item.id === project.id)?.description || project.description}</p>
+                            <p className="mt-1 text-[11.5px] leading-[1.45] text-[#1f2a37]"><span contentEditable={!!tailored} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, projectDescriptions: [...prev.projectDescriptions.filter((item: any) => item.id !== project.id), { id: project.id, description: event.currentTarget.textContent || '' }] }))}>{tailored?.projectDescriptions?.find((item: any) => item.id === project.id)?.description || project.description}</span></p>
                             {project.highlights?.length > 0 && (
                               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] leading-[1.4] text-[#1f2a37]">
                                 {project.highlights.slice(0, 2).map((highlight, index) => <li key={index}>{highlight}</li>)}
@@ -366,7 +366,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                               <span className="text-[11px] text-[#5b6675]">{experience.period}</span>
                             </div>
                             {(tailored?.experienceHighlights?.find((item: any) => item.id === experience.id)?.bullets || experience.responsibilities).slice(0, 3).map((item: string, index: number) => (
-                              <p key={index} className="mt-1 text-[11px] leading-[1.4] text-[#1f2a37]">• {item}</p>
+                              <p key={index} contentEditable={!!tailored} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, experienceHighlights: [...prev.experienceHighlights.filter((entry: any) => entry.id !== experience.id), { id: experience.id, bullets: (prev.experienceHighlights.find((entry: any) => entry.id === experience.id)?.bullets || experience.responsibilities).map((bullet: string, bulletIndex: number) => bulletIndex === index ? (event.currentTarget.textContent || '').replace(/^•\\s*/, '') : bullet) }] }))} className="mt-1 text-[11px] leading-[1.4] text-[#1f2a37]">• {item}</p>
                             ))}
                           </div>
                         ))}
