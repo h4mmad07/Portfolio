@@ -79,6 +79,13 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
     const validExperienceIds = new Set(aiPortfolio.experience.map((item) => item.id));
     const validEducationIds = new Set(aiPortfolio.education.map((item) => item.id));
     const validCertificationIds = new Set(aiPortfolio.certifications.map((item) => item.id));
+    const allowedSkills = new Map<string, string>();
+    [
+      ...aiPortfolio.skillCategories.flatMap((group) => group.skills.map((skill) => skill.name)),
+      ...aiPortfolio.projects.flatMap((project) => project.technologies),
+      ...aiPortfolio.experience.flatMap((item) => item.tags),
+      ...aiPortfolio.certifications.flatMap((item) => item.skills),
+    ].forEach((skill) => { if (skill) allowedSkills.set(skill.toLowerCase(), skill); });
     const projectIds = Array.isArray(result.selectedProjectIds) ? result.selectedProjectIds.filter((id: string) => validProjectIds.has(id)) : [];
     const experienceIds = Array.isArray(result.selectedExperienceIds) ? result.selectedExperienceIds.filter((id: string) => validExperienceIds.has(id)) : [];
     const educationIds = Array.isArray(result.selectedEducationIds) ? result.selectedEducationIds.filter((id: string) => validEducationIds.has(id)) : [];
@@ -86,11 +93,11 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
     setTailored({
       headline: typeof result.headline === 'string' ? result.headline.slice(0, 160) : data.personal.title,
       summary: typeof result.summary === 'string' ? result.summary.slice(0, 1200) : data.personal.summary,
-      skills: Array.isArray(result.skills) ? result.skills.filter((item: unknown) => typeof item === 'string').slice(0, 35) : [],
+      skills: Array.isArray(result.skills) ? result.skills.filter((item: unknown) => typeof item === 'string').map((item: string) => allowedSkills.get(item.trim().toLowerCase())).filter(Boolean).slice(0, 35) : [],
       selectedProjectIds: projectIds,
-      projectDescriptions: Array.isArray(result.projectDescriptions) ? result.projectDescriptions.filter((item: any) => validProjectIds.has(item?.id) && typeof item?.description === 'string') : [],
+      projectDescriptions: Array.isArray(result.projectDescriptions) ? result.projectDescriptions.filter((item: any) => validProjectIds.has(item?.id) && typeof item?.description === 'string').map((item: any) => ({ id: item.id, description: item.description.slice(0, 1200) })) : [],
       selectedExperienceIds: experienceIds,
-      experienceHighlights: Array.isArray(result.experienceHighlights) ? result.experienceHighlights.filter((item: any) => validExperienceIds.has(item?.id) && Array.isArray(item?.bullets)) : [],
+      experienceHighlights: Array.isArray(result.experienceHighlights) ? result.experienceHighlights.filter((item: any) => validExperienceIds.has(item?.id) && Array.isArray(item?.bullets)).map((item: any) => ({ id: item.id, bullets: item.bullets.filter((bullet: unknown) => typeof bullet === 'string').slice(0, 5).map((bullet: string) => bullet.slice(0, 400)) })) : [],
       selectedEducationIds: educationIds,
       selectedCertificationIds: certificationIds,
       suggestedLength: result.suggestedLength === 'two-page' ? 'two-page' : 'one-page',
