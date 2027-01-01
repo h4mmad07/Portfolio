@@ -762,7 +762,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_experience').insert([{
+        const { error } = await supabase.from('portfolio_experience').insert([{
           id,
           role: newExp.role,
           company: newExp.company,
@@ -779,6 +779,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           display_order: (data.experience.length + 1),
           is_visible: newExp.isVisible
         }]);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to add experience in Supabase:', err);
       }
@@ -808,7 +809,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (updated.currentlyWorking !== undefined) payload.currently_working = updated.currentlyWorking;
         if (updated.isVisible !== undefined) payload.is_visible = updated.isVisible;
 
-        await supabase.from('portfolio_experience').update(payload).eq('id', id);
+        const { error } = await supabase.from('portfolio_experience').update(payload).eq('id', id);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to update experience in Supabase:', err);
       }
@@ -823,7 +825,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_experience').delete().eq('id', id);
+        const { error } = await supabase.from('portfolio_experience').delete().eq('id', id);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to delete experience in Supabase:', err);
       }
@@ -838,7 +841,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_education').insert([{
+        const { error } = await supabase.from('portfolio_education').insert([{
           id,
           degree: newEdu.degree,
           institution: newEdu.institution,
@@ -855,6 +858,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           display_order: (data.education.length + 1),
           is_visible: newEdu.isVisible
         }]);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to add education in Supabase:', err);
       }
@@ -884,7 +888,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (updated.institutionWebsite !== undefined) payload.institution_website = updated.institutionWebsite;
         if (updated.isVisible !== undefined) payload.is_visible = updated.isVisible;
 
-        await supabase.from('portfolio_education').update(payload).eq('id', id);
+        const { error } = await supabase.from('portfolio_education').update(payload).eq('id', id);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to update education in Supabase:', err);
       }
@@ -899,7 +904,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_education').delete().eq('id', id);
+        const { error } = await supabase.from('portfolio_education').delete().eq('id', id);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to delete education in Supabase:', err);
       }
