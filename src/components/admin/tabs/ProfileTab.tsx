@@ -48,7 +48,7 @@ export const ProfileTab: React.FC = () => {
         setFormData((prev) => ({ ...prev, [field]: res.url }));
       } else {
         setUploadError(res.error || 'Failed to upload image.');
-        setCanRetryUpload(!controller.signal.aborted);
+        setCanRetryUpload(true);
       }
     } catch (err: any) {
       setUploadError(err.message || 'Error uploading file.');
