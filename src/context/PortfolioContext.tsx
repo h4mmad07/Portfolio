@@ -17,7 +17,8 @@ import {
   supabase, 
   isSupabaseConfigured, 
   uploadPortfolioFile,
-  sendContactInquiry 
+  sendContactInquiry,
+  UploadOptions
 } from '../lib/supabase';
 const ADMIN_EMAIL = 'mh9456605@gmail.com';
 
@@ -37,7 +38,7 @@ interface PortfolioContextType {
   generateTypeScriptCode: () => string;
   
   // Storage & Media
-  uploadFile: (file: File, bucket: 'portfolio-media' | 'portfolio-documents', prefix?: string) => Promise<{ url: string; error?: string }>;
+  uploadFile: (file: File, bucket: 'portfolio-media' | 'portfolio-documents', prefix?: string, options?: UploadOptions) => Promise<{ url: string; error?: string }>;
   
   // Data Mutators
   updatePersonal: (info: Partial<PersonalInfo>) => Promise<void>;
@@ -913,8 +914,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   // Storage
-  const uploadFile = async (file: File, bucket: 'portfolio-media' | 'portfolio-documents', prefix = '') => {
-    return await uploadPortfolioFile(file, bucket, prefix);
+  const uploadFile = async (file: File, bucket: 'portfolio-media' | 'portfolio-documents', prefix = '', options: UploadOptions = {}) => {
+    return await uploadPortfolioFile(file, bucket, prefix, options);
   };
 
   // GitHub Sync
