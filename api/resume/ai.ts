@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 type ResumeMode = 'suggest' | 'generate';
 
 type ResumePortfolio = {
@@ -74,6 +76,59 @@ function cleanPortfolio(value: any): ResumePortfolio {
   };
 }
 
+
+const RESUME_CACHE_VERSION = 'v1';
+
+function getResumeCacheConfig() {
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\\/+$/, '');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  return url.startsWith('https://') && serviceKey ? { url, serviceKey } : null;
+}
+
+async function readCachedResume(cacheKey: string): Promise<{ result: any; model: string } | null> {
+  const config = getResumeCacheConfig();
+  if (!config) return null;
+  try {
+    const query = new URLSearchParams({ select: 'result,model', cache_key: `eq.${cacheKey}`, limit: '1' });
+    const response = await fetch(`${config.url}/rest/v1/resume_ai_cache?${query.toString()}`, {
+      headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}` },
+    });
+    if (!response.ok) throw new Error(`Cache read failed: ${response.status}`);
+    const rows = await response.json();
+    return Array.isArray(rows) && rows[0]?.result ? { result: rows[0].result, model: rows[0].model || 'cached' } : null;
+  } catch (error) {
+    console.error('Resume cache read failed:', error);
+    return null;
+  }
+}
+
+async function saveCachedResume(entry: { cacheKey: string; roleKey: string; portfolioHash: string; target: string; result: any; model: string }) {
+  const config = getResumeCacheConfig();
+  if (!config) return;
+  try {
+    const response = await fetch(`${config.url}/rest/v1/resume_ai_cache?on_conflict=cache_key`, {
+      method: 'POST',
+      headers: {
+        apikey: config.serviceKey,
+        Authorization: `Bearer ${config.serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify({
+        cache_key: entry.cacheKey,
+        role_key: entry.roleKey,
+        portfolio_hash: entry.portfolioHash,
+        target: entry.target,
+        result: entry.result,
+        model: entry.model,
+      }),
+    });
+    if (!response.ok) throw new Error(`Cache write failed: ${response.status}`);
+  } catch (error) {
+    console.error('Resume cache write failed:', error);
+  }
+}
+
 function extractJson(text: string): any {
   const cleaned = text.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/, '');
   return JSON.parse(cleaned);
@@ -83,9 +138,6 @@ export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
   const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
   if (Buffer.byteLength(rawBody, 'utf8') > MAX_BODY_BYTES) return res.status(413).json({ error: 'Resume data is too large.' });
-
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: 'AI resume generation is not configured yet.' });
 
   const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {});
   const mode = body.mode as ResumeMode;
@@ -97,6 +149,15 @@ export default async function handler(req: any, res: any) {
   }
   const target = cleanText(body.target, 1200);
   if (mode === 'generate' && target.length < 2) return res.status(400).json({ error: 'Enter a target job title or description.' });
+
+  if (mode === 'generate') {
+    const portfolioHash = createHash('sha256').update(JSON.stringify(portfolio)).digest('hex');
+    const roleKey = target.toLowerCase().replace(/\\s+/g, ' ').trim();
+    const cacheKey = createHash('sha256').update(`${RESUME_CACHE_VERSION}\\n${portfolioHash}\\n${roleKey}`).digest('hex');
+    const cached = await readCachedResume(cacheKey);
+    if (cached) return res.status(200).json({ success: true, data: cached.result, model: cached.model, cached: true });
+    (body as any).__resumeCache = { cacheKey, portfolioHash, roleKey };
+  }
 
   const outputShape = mode === 'suggest'
     ? { roles: [{ title: 'string', reason: 'string', match: 'high | medium' }] }
@@ -128,6 +189,8 @@ export default async function handler(req: any, res: any) {
   ].join('\n\n');
 
   try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(503).json({ error: 'AI resume generation is not configured yet.' });
     const configuredModel = (process.env.GEMINI_MODEL || '').trim();
     const models = Array.from(new Set([configuredModel, 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter(Boolean)));
     let lastProviderError: any = null;
@@ -162,7 +225,18 @@ export default async function handler(req: any, res: any) {
       const generatedText = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || '').join('');
       if (!generatedText) return res.status(502).json({ error: 'Gemini returned an empty response. Please try again.' });
       const output = extractJson(generatedText);
-      return res.status(200).json({ success: true, data: output, model });
+      const cache = (body as any).__resumeCache;
+      if (mode === 'generate' && cache) {
+        await saveCachedResume({
+          cacheKey: cache.cacheKey,
+          roleKey: cache.roleKey,
+          portfolioHash: cache.portfolioHash,
+          target,
+          result: output,
+          model,
+        });
+      }
+      return res.status(200).json({ success: true, data: output, model, cached: false });
     }
     return res.status(502).json({
       error: lastProviderError?.status === 404
