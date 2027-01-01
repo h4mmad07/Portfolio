@@ -16,6 +16,8 @@ export const ProfileTab: React.FC = () => {
   const { data, updatePersonal, uploadFile } = usePortfolio();
   const [formData, setFormData] = useState(data.personal);
   const [saved, setSaved] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
@@ -75,9 +77,18 @@ export const ProfileTab: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    await updatePersonal(formData);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setIsSavingProfile(true);
+    setSaveError('');
+    setSaved(false);
+    try {
+      await updatePersonal(formData);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err: any) {
+      setSaveError(err.message || 'Could not save your profile to Supabase. Your changes remain in this browser until cloud sync succeeds.');
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   return (
@@ -89,13 +100,15 @@ export const ProfileTab: React.FC = () => {
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg transition-all"
+          disabled={isSavingProfile}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg transition-all disabled:opacity-60"
         >
-          {saved ? <Check className="w-4 h-4 text-emerald-950" /> : <Save className="w-4 h-4" />}
-          <span>{saved ? 'Saved Successfully!' : 'Save Profile Changes'}</span>
+          {isSavingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4 text-emerald-950" /> : <Save className="w-4 h-4" />}
+          <span>{isSavingProfile ? 'Saving…' : saved ? 'Saved Successfully!' : 'Save Profile Changes'}</span>
         </button>
       </div>
 
+      {saveError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{saveError}</div>}
       {uploadError && (
         <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4" />
