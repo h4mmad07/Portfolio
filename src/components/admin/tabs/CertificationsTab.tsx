@@ -59,7 +59,7 @@ export const CertificationsTab: React.FC = () => {
       }
     } catch (err: any) {
       setUploadError(err.message || 'Upload error.');
-      setCanRetryUpload(!controller.signal.aborted);
+      setCanRetryUpload(true);
     } finally {
       if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
       setIsUploading(false);
