@@ -130,6 +130,15 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const isConfigured = isSupabaseConfigured();
 
+  // Apply the selected accent preset across the public site and admin UI.
+  useEffect(() => {
+    const supportedAccents = ['cyan', 'violet', 'emerald', 'rose', 'amber'];
+    const selectedAccent = supportedAccents.includes(data.settings.themeAccent)
+      ? data.settings.themeAccent
+      : 'cyan';
+    document.documentElement.dataset.themeAccent = selectedAccent;
+  }, [data.settings.themeAccent]);
+
   // Save to localStorage as local fast-cache
   useEffect(() => {
     try {
