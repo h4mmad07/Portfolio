@@ -44,9 +44,9 @@ export default async function handler(req: any, res: any) {
   const notificationRecipient = typeof ownerProfile?.email === 'string'
     ? ownerProfile.email.trim().toLowerCase()
     : '';
-  const validNotificationRecipient = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(notificationRecipient);
+  const validNotificationRecipient = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationRecipient);
   if (!ownerProfileError && validNotificationRecipient && resendKey && fromEmail) {
-    const safeSubject = (subject || 'New portfolio contact message').replace(/[\\r\\n]+/g, ' ').slice(0, 160);
+    const safeSubject = (subject || 'New portfolio contact message').replace(/[\r\n]+/g, ' ').slice(0, 160);
     try {
       const mail = await fetch('https://api.resend.com/emails', {
         method: 'POST',
