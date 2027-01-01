@@ -270,7 +270,8 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                   <span className="mt-1 block text-xs leading-5 text-slate-400">{role.reason}</span>
                 </button>)}
               </div>}
-              {selectedRole && !tailored && <p className="mt-3 text-xs text-cyan-200">Selected: {selectedRole}. Click <strong>Tailor my CV</strong> to generate your role-specific preview.</p>}\n              {tailored && <p className="mt-3 text-xs text-emerald-300">Tailored for: {targetRole} · Suggested length: {tailored.suggestedLength === 'two-page' ? '2 pages' : '1 page'}. You can edit the summary, headline, skills and project content in the preview below.</p>}
+              {selectedRole && !tailored && <p className="mt-3 text-xs text-cyan-200">Selected: {selectedRole}. Click <strong>Tailor my CV</strong> to generate your role-specific preview.</p>}
+              {tailored && <p className="mt-3 text-xs text-emerald-300">Tailored for: {targetRole} · Suggested length: {tailored.suggestedLength === 'two-page' ? '2 pages' : '1 page'}. You can edit the summary, headline, skills and project content in the preview below.</p>}
             </div>
           </div>
 
@@ -434,7 +435,8 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               </div>
             </div>
           </div>
-          : <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 bg-slate-900/50 px-6 py-12 text-center print:hidden"><FileText className="h-10 w-10 text-cyan-400" /><p className="text-sm font-semibold text-white">Choose a matching CV title to begin</p><p className="max-w-md text-xs leading-5 text-slate-400">Your CV preview will appear here after you select a role and click Tailor my CV.</p></div>}\n        </motion.div>
+          : <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 bg-slate-900/50 px-6 py-12 text-center print:hidden"><FileText className="h-10 w-10 text-cyan-400" /><p className="text-sm font-semibold text-white">Choose a matching CV title to begin</p><p className="max-w-md text-xs leading-5 text-slate-400">Your CV preview will appear here after you select a role and click Tailor my CV.</p></div>}
+        </motion.div>
       </div>
     </AnimatePresence>
   );
