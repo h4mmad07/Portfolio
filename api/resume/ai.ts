@@ -123,7 +123,7 @@ export default async function handler(req: any, res: any) {
     'Required JSON shape: ' + JSON.stringify(outputShape),
     'Target role / description: ' + (target || '(suggest roles from profile)'),
     'Portfolio source data: ' + JSON.stringify(portfolio),
-  ].join('\\n\\n');
+  ].join('\n\n');
 
   try {
     const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
