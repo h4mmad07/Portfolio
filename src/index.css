@@ -122,3 +122,27 @@
   }
 }
 
+
+
+/* Runtime accent presets controlled by the admin settings panel. */
+html[data-theme-accent="cyan"] { --portfolio-accent: #06b6d4; }
+html[data-theme-accent="violet"] { --portfolio-accent: #8b5cf6; }
+html[data-theme-accent="emerald"] { --portfolio-accent: #10b981; }
+html[data-theme-accent="rose"] { --portfolio-accent: #f43f5e; }
+html[data-theme-accent="amber"] { --portfolio-accent: #f59e0b; }
+
+html[data-theme-accent] [class~="bg-cyan-500"] { background-color: var(--portfolio-accent) !important; }
+html[data-theme-accent] [class~="bg-cyan-500/5"] { background-color: color-mix(in srgb, var(--portfolio-accent) 5%, transparent) !important; }
+html[data-theme-accent] [class~="bg-cyan-500/10"] { background-color: color-mix(in srgb, var(--portfolio-accent) 10%, transparent) !important; }
+html[data-theme-accent] [class~="text-cyan-400"],
+html[data-theme-accent] [class~="text-cyan-300"] { color: var(--portfolio-accent) !important; }
+html[data-theme-accent] [class~="border-cyan-500"],
+html[data-theme-accent] [class~="border-cyan-500/20"],
+html[data-theme-accent] [class~="border-cyan-500/30"],
+html[data-theme-accent] [class~="border-cyan-500/40"] { border-color: color-mix(in srgb, var(--portfolio-accent) 55%, transparent) !important; }
+html[data-theme-accent] [class~="hover:bg-cyan-400"]:hover { background-color: color-mix(in srgb, var(--portfolio-accent) 88%, white) !important; }
+html[data-theme-accent] [class~="hover:border-cyan-400"]:hover { border-color: var(--portfolio-accent) !important; }
+html[data-theme-accent] [class~="from-cyan-500"] {
+  --tw-gradient-from: var(--portfolio-accent) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: color-mix(in srgb, var(--portfolio-accent) 0%, transparent) var(--tw-gradient-to-position) !important;
+}
