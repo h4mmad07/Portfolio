@@ -13,7 +13,7 @@ const MAX_BODY_BYTES = 48 * 1024;
 const MAX_TEXT = 1200;
 
 function cleanText(value: unknown, max = MAX_TEXT): string {
-  return typeof value === 'string' ? value.replace(/[\\u0000-\\u001F\\u007F]/g, ' ').trim().slice(0, max) : '';
+  return typeof value === 'string' ? value.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max) : '';
 }
 
 function cleanList(value: unknown, maxItems = 30, maxText = 300): string[] {
