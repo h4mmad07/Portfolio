@@ -1,4 +1,6 @@
 import React, { useState, useRef } from 'react';
+import type { UploadProgress } from '../../../lib/supabase';
+import { UploadProgressPanel } from '../UploadProgressPanel';
 import { usePortfolio } from '../../../context/PortfolioContext';
 import { 
   FileText, 
@@ -10,7 +12,7 @@ import {
   AlertCircle, 
   ExternalLink,
   ShieldCheck,
-  FolderOpen
+  FolderOpen,
 } from 'lucide-react';
 
 export const MediaTab: React.FC = () => {
@@ -18,36 +20,73 @@ export const MediaTab: React.FC = () => {
   const [isUploadingResume, setIsUploadingResume] = useState(false);
   const [resumeUploadSuccess, setResumeUploadSuccess] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const [selectedResumeFile, setSelectedResumeFile] = useState<File | null>(null);
+  const [canRetryUpload, setCanRetryUpload] = useState(false);
+  const uploadControllerRef = useRef<AbortController | null>(null);
 
   const resumeInputRef = useRef<HTMLInputElement>(null);
 
-  const handleResumeFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const startResumeUpload = async (file: File) => {
     if (file.type !== 'application/pdf') {
       setUploadError('Only PDF documents are allowed for the master resume/CV.');
+      setCanRetryUpload(false);
       return;
     }
 
+    const controller = new AbortController();
+    uploadControllerRef.current = controller;
     setIsUploadingResume(true);
     setUploadError('');
     setResumeUploadSuccess(false);
+    setCanRetryUpload(false);
+    setUploadProgress({
+      loadedBytes: 0,
+      totalBytes: file.size,
+      percent: 0,
+      speedBps: 0,
+      etaSeconds: null,
+    });
 
     try {
-      const res = await uploadFile(file, 'portfolio-documents', 'resumes');
+      const res = await uploadFile(file, 'portfolio-documents', 'resumes', {
+        signal: controller.signal,
+        onProgress: setUploadProgress,
+      });
       if (res.url) {
         await updatePersonal({ resumeUrl: res.url });
         setResumeUploadSuccess(true);
+        setUploadProgress({
+          loadedBytes: file.size,
+          totalBytes: file.size,
+          percent: 100,
+          speedBps: 0,
+          etaSeconds: 0,
+        });
         setTimeout(() => setResumeUploadSuccess(false), 3000);
       } else {
         setUploadError(res.error || 'Failed to upload resume PDF.');
+        setCanRetryUpload(true);
       }
     } catch (err: any) {
       setUploadError(err.message || 'Error uploading resume.');
+      setCanRetryUpload(!controller.signal.aborted);
     } finally {
+      if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
       setIsUploadingResume(false);
     }
+  };
+
+  const handleResumeFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setSelectedResumeFile(file);
+    await startResumeUpload(file);
+  };
+
+  const handleCancelUpload = () => {
+    uploadControllerRef.current?.abort();
   };
 
   const handleRemoveResume = async () => {
@@ -78,6 +117,15 @@ export const MediaTab: React.FC = () => {
           <span>Master CV successfully uploaded and synchronized to cloud storage!</span>
         </div>
       )}
+
+      <UploadProgressPanel
+        progress={uploadProgress}
+        isUploading={isUploadingResume}
+        canRetry={canRetryUpload && Boolean(selectedResumeFile)}
+        onCancel={handleCancelUpload}
+        onRetry={() => selectedResumeFile && void startResumeUpload(selectedResumeFile)}
+        label="Uploading CV"
+      />
 
       {/* CV Box */}
       <div className="p-6 rounded-3xl bg-surface border border-white/10 space-y-4">

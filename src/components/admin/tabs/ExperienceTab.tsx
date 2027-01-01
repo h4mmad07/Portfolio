@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { usePortfolio } from '../../../context/PortfolioContext';
-import { Plus, Trash2, Check, X, Briefcase, GraduationCap, Edit2, Save, Calendar, Globe, Building2, Award, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Check, X, Briefcase, GraduationCap, Edit2, Save, Calendar, Globe, Building2, Award, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Experience, Education } from '../../../types/portfolio';
 
 export const ExperienceTab: React.FC = () => {
@@ -18,6 +18,7 @@ export const ExperienceTab: React.FC = () => {
   const [isAddingEdu, setIsAddingEdu] = useState(false);
   const [editingExpId, setEditingExpId] = useState<string | null>(null);
   const [editingEduId, setEditingEduId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState('');
 
   const expFormRef = useRef<HTMLFormElement>(null);
   const eduFormRef = useRef<HTMLFormElement>(null);
@@ -70,6 +71,8 @@ export const ExperienceTab: React.FC = () => {
 
   const handleSaveExp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError('');
+    try {
     const responsibilities = expForm.responsibilitiesText.split('\n').map((s) => s.trim()).filter(Boolean);
     const tags = expForm.tagsText.split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -92,10 +95,15 @@ export const ExperienceTab: React.FC = () => {
 
     setIsAddingExp(false);
     setExpForm({ role: '', company: '', period: '', location: '', responsibilitiesText: '', tagsText: '', employmentType: 'Full-time', companyLogo: '', companyWebsite: '', startDate: '', endDate: '', currentlyWorking: false, displayOrder: (data?.experience?.length || 0) + 1, isVisible: true });
+    } catch (err: any) {
+      setSaveError(err.message || 'Could not save this record to Supabase. Please retry.');
+    }
   };
 
   const handleSaveEdu = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError('');
+    try {
     await addEducation({
       degree: eduForm.degree,
       institution: eduForm.institution,
@@ -115,6 +123,9 @@ export const ExperienceTab: React.FC = () => {
 
     setIsAddingEdu(false);
     setEduForm({ degree: '', institution: '', period: '', location: '', badge: '', description: '', qualification: '', boardUniversity: '', gradeCgpa: '', totalMarksScale: '', achievements: '', institutionWebsite: '', displayOrder: (data?.education?.length || 0) + 1, isVisible: true });
+    } catch (err: any) {
+      setSaveError(err.message || 'Could not save this record to Supabase. Please retry.');
+    }
   };
 
   const handleEditExp = (exp: Experience) => {
@@ -161,6 +172,8 @@ export const ExperienceTab: React.FC = () => {
 
   const handleUpdateExp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError('');
+    try {
     const responsibilities = expForm.responsibilitiesText.split('\n').map((s) => s.trim()).filter(Boolean);
     const tags = expForm.tagsText.split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -185,10 +198,15 @@ export const ExperienceTab: React.FC = () => {
 
     setEditingExpId(null);
     setExpForm({ role: '', company: '', period: '', location: '', responsibilitiesText: '', tagsText: '', employmentType: 'Full-time', companyLogo: '', companyWebsite: '', startDate: '', endDate: '', currentlyWorking: false, displayOrder: (data?.experience?.length || 0) + 1, isVisible: true });
+    } catch (err: any) {
+      setSaveError(err.message || 'Could not save this record to Supabase. Please retry.');
+    }
   };
 
   const handleUpdateEdu = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError('');
+    try {
 
     if (!editingEduId) return;
 
@@ -211,10 +229,19 @@ export const ExperienceTab: React.FC = () => {
 
     setEditingEduId(null);
     setEduForm({ degree: '', institution: '', period: '', location: '', badge: '', description: '', qualification: '', boardUniversity: '', gradeCgpa: '', totalMarksScale: '', achievements: '', institutionWebsite: '', displayOrder: (data?.education?.length || 0) + 1, isVisible: true });
+    } catch (err: any) {
+      setSaveError(err.message || 'Could not save this record to Supabase. Please retry.');
+    }
   };
 
   return (
     <div className="space-y-8">
+      {saveError && (
+        <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{saveError}</span>
+        </div>
+      )}
       {/* Experience Section */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
@@ -475,7 +502,7 @@ export const ExperienceTab: React.FC = () => {
                     <button
                       onClick={() => {
                         if (confirm(`Delete role "${exp.role}"?`)) {
-                          deleteExperience(exp.id);
+                          void deleteExperience(exp.id).catch((err: any) => setSaveError(err.message || 'Could not delete this experience record.'));
                         }
                       }}
                       className="p-1.5 rounded-lg bg-surface-light hover:bg-red-500/20 text-slate-400 hover:text-red-400"
@@ -759,7 +786,7 @@ export const ExperienceTab: React.FC = () => {
                       <button
                         onClick={() => {
                           if (confirm(`Delete degree "${edu.degree}"?`)) {
-                            deleteEducation(edu.id);
+                            void deleteEducation(edu.id).catch((err: any) => setSaveError(err.message || 'Could not delete this education record.'));
                           }
                         }}
                         className="p-1 rounded bg-surface-light hover:bg-red-500/20 text-slate-400 hover:text-red-400"

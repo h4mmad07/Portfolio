@@ -5,11 +5,11 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: var(--portfolio-font-sans, 'Plus Jakarta Sans'), system-ui, sans-serif;
   }
   
   body {
-    background-color: #07090e;
+    background-color: var(--portfolio-bg, #07090e);
     color: #f8fafc;
     overflow-x: hidden;
   }
@@ -18,7 +18,7 @@
     width: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #07090e;
+    background: var(--portfolio-bg, #07090e);
   }
   ::-webkit-scrollbar-thumb {
     background: #1f293d;
@@ -26,7 +26,7 @@
     border: 2px solid #07090e;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #00f2fe;
+    background: var(--portfolio-accent, #00f2fe);
   }
 }
 
@@ -42,7 +42,7 @@
 
 @layer utilities {
   .font-display {
-    font-family: 'Plus Jakarta Sans', 'Space Grotesk', sans-serif;
+    font-family: var(--portfolio-font-display, 'Plus Jakarta Sans'), var(--portfolio-font-sans, sans-serif);
   }
   
   .font-mono {
@@ -53,8 +53,8 @@
 /* Printable Resume Clean Rules */
 @media print {
   @page {
-    margin: 12mm 15mm;
-    size: auto;
+    margin: 0;
+    size: A4 portrait;
   }
 
   html, body {
@@ -65,11 +65,16 @@
     overflow: visible !important;
   }
 
-  /* Hide everything except the print resume container */
-  header, 
-  main, 
-  footer, 
-  canvas, 
+  /* Keep the CV itself visible without hiding its semantic header/main elements. */
+  body * {
+    visibility: hidden !important;
+  }
+
+  #ats-resume-document,
+  #ats-resume-document * {
+    visibility: visible !important;
+  }
+
   .print-hidden,
   .custom-cursor,
   .particle-bg {
@@ -93,9 +98,9 @@
     background: transparent !important;
     max-height: none !important;
     overflow: visible !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
+    width: 794px !important;
+    max-width: 794px !important;
+    margin: 0 auto !important;
     padding: 0 !important;
   }
 
@@ -122,3 +127,57 @@
   }
 }
 
+
+
+/* Runtime accent presets controlled by the admin settings panel. */
+html[data-theme-accent="cyan"] { --portfolio-accent: #06b6d4; }
+html[data-theme-accent="violet"] { --portfolio-accent: #8b5cf6; }
+html[data-theme-accent="emerald"] { --portfolio-accent: #10b981; }
+html[data-theme-accent="rose"] { --portfolio-accent: #f43f5e; }
+html[data-theme-accent="amber"] { --portfolio-accent: #f59e0b; }
+
+html[data-theme-accent] [class~="bg-cyan-500"] { background-color: var(--portfolio-accent) !important; }
+html[data-theme-accent] [class~="bg-cyan-500/5"] { background-color: color-mix(in srgb, var(--portfolio-accent) 5%, transparent) !important; }
+html[data-theme-accent] [class~="bg-cyan-500/10"] { background-color: color-mix(in srgb, var(--portfolio-accent) 10%, transparent) !important; }
+html[data-theme-accent] [class~="text-cyan-400"],
+html[data-theme-accent] [class~="text-cyan-300"] { color: var(--portfolio-accent) !important; }
+html[data-theme-accent] [class~="border-cyan-500"],
+html[data-theme-accent] [class~="border-cyan-500/20"],
+html[data-theme-accent] [class~="border-cyan-500/30"],
+html[data-theme-accent] [class~="border-cyan-500/40"] { border-color: color-mix(in srgb, var(--portfolio-accent) 55%, transparent) !important; }
+html[data-theme-accent] [class~="hover:bg-cyan-400"]:hover { background-color: color-mix(in srgb, var(--portfolio-accent) 88%, white) !important; }
+html[data-theme-accent] [class~="hover:border-cyan-400"]:hover { border-color: var(--portfolio-accent) !important; }
+html[data-theme-accent] [class~="from-cyan-500"] {
+  --tw-gradient-from: var(--portfolio-accent) var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: color-mix(in srgb, var(--portfolio-accent) 0%, transparent) var(--tw-gradient-to-position) !important;
+}
+
+
+/* Persistent appearance and typography presets from the admin Theme Studio. */
+html[data-theme-appearance="midnight"] {
+  --portfolio-bg: #07090e;
+  --portfolio-surface: #0d1117;
+  --portfolio-surface-light: #161b22;
+}
+html[data-theme-appearance="charcoal"] {
+  --portfolio-bg: #101114;
+  --portfolio-surface: #181a20;
+  --portfolio-surface-light: #242731;
+}
+html[data-theme-appearance="deep-navy"] {
+  --portfolio-bg: #050b16;
+  --portfolio-surface: #0a1424;
+  --portfolio-surface-light: #14243a;
+}
+html[data-theme-font="plus-jakarta"] {
+  --portfolio-font-sans: 'Plus Jakarta Sans';
+  --portfolio-font-display: 'Plus Jakarta Sans';
+}
+html[data-theme-font="inter"] {
+  --portfolio-font-sans: 'Inter';
+  --portfolio-font-display: 'Inter';
+}
+html[data-theme-font="space-grotesk"] {
+  --portfolio-font-sans: 'Space Grotesk';
+  --portfolio-font-display: 'Space Grotesk';
+}

@@ -307,6 +307,8 @@ export const initialPortfolioData: PortfolioSchema = {
     metaDescription: "Personal Portfolio & Cloud CMS of Muhammad Hammad — Systems, AI & 3D Experiences.",
     logoText: "MH",
     themeAccent: "cyan",
+    themeFont: "plus-jakarta",
+    themeAppearance: "midnight",
     sectionsVisibility: {
       hero: true,
       about: true,

@@ -29,6 +29,54 @@ export default async function handler(req: any, res: any) {
   if (rateError) return res.status(503).json({ error: 'Contact form is temporarily unavailable.' });
   if (!allowed) return res.status(429).json({ error: 'Please wait before sending another message.' });
   const { error } = await supabase.from('portfolio_contact_messages').insert({ name, email, subject: subject || null, message });
-  if (error) return res.status(500).json({ error: 'Could not send your message. Please try again later.' });
-  return res.status(200).json({ success: true });
+  if (error) return res.status(500).json({ error: 'Could not save your message. Please try again later.' });
+
+  let notificationSent = false;
+  const resendKey = process.env.RESEND_API_KEY;
+  const fromEmail = process.env.RESEND_FROM_EMAIL;
+  // Always resolve the notification destination from the saved Admin Profile email.
+  // Never trust a recipient supplied by the public contact form.
+  const { data: ownerProfile, error: ownerProfileError } = await supabase
+    .from('portfolio_profile')
+    .select('email')
+    .eq('id', 'main')
+    .maybeSingle();
+  const notificationRecipient = typeof ownerProfile?.email === 'string'
+    ? ownerProfile.email.trim().toLowerCase()
+    : '';
+  const validNotificationRecipient = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationRecipient);
+  if (!ownerProfileError && validNotificationRecipient && resendKey && fromEmail) {
+    const safeSubject = (subject || 'New portfolio contact message').replace(/[\r\n]+/g, ' ').slice(0, 160);
+    try {
+      const mail = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [notificationRecipient],
+          reply_to: email,
+          subject: safeSubject,
+          text: `New message from ${name} <${email}>\\n\\nSubject: ${subject || '(not provided)'}\\n\\n${message}`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#111827"><h2>New portfolio message</h2><p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p><p><strong>Subject:</strong> ${escapeHtml(subject || '(not provided)')}</p><hr/><p style="white-space:pre-wrap">${escapeHtml(message)}</p></div>`,
+        }),
+      });
+      notificationSent = mail.ok;
+      if (!mail.ok) console.error('Contact notification email failed:', mail.status);
+    } catch (mailError) {
+      console.error('Contact notification email request failed:', mailError);
+    }
+  }
+
+  // The message is safely stored even if the email provider is temporarily unavailable.
+  return res.status(200).json({ success: true, notificationSent });
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character] || character);
 }

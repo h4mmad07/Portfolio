@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { usePortfolio } from '../../../context/PortfolioContext';
+import type { UploadProgress } from '../../../lib/supabase';
+import { UploadProgressPanel } from '../UploadProgressPanel';
 import { 
   Save, 
   Check, 
@@ -14,8 +16,14 @@ export const ProfileTab: React.FC = () => {
   const { data, updatePersonal, uploadFile } = usePortfolio();
   const [formData, setFormData] = useState(data.personal);
   const [saved, setSaved] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const [selectedUpload, setSelectedUpload] = useState<{ file: File; field: 'avatarImg' | 'profilePhoto' } | null>(null);
+  const [canRetryUpload, setCanRetryUpload] = useState(false);
+  const uploadControllerRef = useRef<AbortController | null>(null);
   
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -24,53 +32,63 @@ export const ProfileTab: React.FC = () => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const startProfileUpload = async (file: File, field: 'avatarImg' | 'profilePhoto') => {
+    const controller = new AbortController();
+    uploadControllerRef.current = controller;
+    setSelectedUpload({ file, field });
     setIsUploading(true);
     setUploadError('');
-
+    setCanRetryUpload(false);
+    setUploadProgress({ loadedBytes: 0, totalBytes: file.size, percent: 0, speedBps: 0, etaSeconds: null });
     try {
-      const res = await uploadFile(file, 'portfolio-media', 'avatars');
+      const folder = field === 'avatarImg' ? 'avatars' : 'profile-photos';
+      const res = await uploadFile(file, 'portfolio-media', folder, {
+        signal: controller.signal,
+        onProgress: setUploadProgress,
+      });
       if (res.url) {
-        setFormData((prev) => ({ ...prev, avatarImg: res.url }));
+        setFormData((prev) => ({ ...prev, [field]: res.url }));
       } else {
         setUploadError(res.error || 'Failed to upload image.');
+        setCanRetryUpload(true);
       }
     } catch (err: any) {
       setUploadError(err.message || 'Error uploading file.');
+      setCanRetryUpload(!controller.signal.aborted);
     } finally {
+      if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
       setIsUploading(false);
     }
+  };
+
+  const handleAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) await startProfileUpload(file, 'avatarImg');
   };
 
   const handlePhotoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    setUploadError('');
-
-    try {
-      const res = await uploadFile(file, 'portfolio-media', 'profile-photos');
-      if (res.url) {
-        setFormData((prev) => ({ ...prev, profilePhoto: res.url }));
-      } else {
-        setUploadError(res.error || 'Failed to upload photo.');
-      }
-    } catch (err: any) {
-      setUploadError(err.message || 'Error uploading file.');
-    } finally {
-      setIsUploading(false);
-    }
+    e.target.value = '';
+    if (file) await startProfileUpload(file, 'profilePhoto');
   };
+
+  const handleCancelUpload = () => uploadControllerRef.current?.abort();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    await updatePersonal(formData);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setIsSavingProfile(true);
+    setSaveError('');
+    setSaved(false);
+    try {
+      await updatePersonal(formData);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err: any) {
+      setSaveError(err.message || 'Could not save your profile to Supabase. Your changes remain in this browser until cloud sync succeeds.');
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   return (
@@ -82,19 +100,30 @@ export const ProfileTab: React.FC = () => {
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg transition-all"
+          disabled={isSavingProfile}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg transition-all disabled:opacity-60"
         >
-          {saved ? <Check className="w-4 h-4 text-emerald-950" /> : <Save className="w-4 h-4" />}
-          <span>{saved ? 'Saved Successfully!' : 'Save Profile Changes'}</span>
+          {isSavingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4 text-emerald-950" /> : <Save className="w-4 h-4" />}
+          <span>{isSavingProfile ? 'Saving…' : saved ? 'Saved Successfully!' : 'Save Profile Changes'}</span>
         </button>
       </div>
 
+      {saveError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{saveError}</div>}
       {uploadError && (
         <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4" />
           <span>{uploadError}</span>
         </div>
       )}
+
+      <UploadProgressPanel
+        progress={uploadProgress}
+        isUploading={isUploading}
+        canRetry={canRetryUpload}
+        onCancel={handleCancelUpload}
+        onRetry={() => selectedUpload && void startProfileUpload(selectedUpload.file, selectedUpload.field)}
+        label="Uploading profile media"
+      />
 
       {/* Image Upload Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

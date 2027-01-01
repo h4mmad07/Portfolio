@@ -126,6 +126,7 @@ create table if not exists public.portfolio_profile (
   resume_url text default '',
   availability text default 'Open to Opportunities & Collaborations',
   summary text default 'An enthusiastic Computer Science undergraduate at MNS University of Agriculture, Multan, passionate about software development, AI, and problem-solving. Skilled in C++, Python, C#, SQL, and video editing, with a strong interest in exploring new technologies and contributing to impactful projects.',
+  skill_categories jsonb,
   stats jsonb default '[
     {"label": "Core Projects Completed", "value": "5+", "suffix": "Built"},
     {"label": "Core Languages", "value": "4+", "suffix": "Languages"},
@@ -472,6 +473,8 @@ create table if not exists public.portfolio_site_settings (
   meta_description text not null default 'Personal Portfolio & Cloud CMS of Muhammad Hammad — Systems, AI & 3D Experiences.',
   logo_text text default 'MH',
   theme_accent text default 'cyan',
+  theme_font text default 'plus-jakarta',
+  theme_appearance text default 'midnight',
   sections_visibility jsonb default '{
     "hero": true,
     "about": true,

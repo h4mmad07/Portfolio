@@ -153,6 +153,8 @@ export interface SiteSettings {
   metaDescription: string;
   logoText: string;
   themeAccent: string;
+  themeFont: 'plus-jakarta' | 'inter' | 'space-grotesk';
+  themeAppearance: 'midnight' | 'charcoal' | 'deep-navy';
   sectionsVisibility: SectionsVisibility;
 }
 

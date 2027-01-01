@@ -7,6 +7,7 @@ export const SkillsTab: React.FC = () => {
   const [categories, setCategories] = useState(data.skillCategories);
   const [marqueeInput, setMarqueeInput] = useState(data.marqueeSkills.join(', '));
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const handleLevelChange = (catIdx: number, skillIdx: number, newLevel: number) => {
     const updated = [...categories];
@@ -28,12 +29,18 @@ export const SkillsTab: React.FC = () => {
     setCategories(updated);
   };
 
-  const handleSave = () => {
-    updateSkillCategories(categories);
-    const parsedMarquee = marqueeInput.split(',').map((s) => s.trim()).filter(Boolean);
-    updateMarqueeSkills(parsedMarquee);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+  const handleSave = async () => {
+    setSaveError('');
+    setSaved(false);
+    try {
+      await updateSkillCategories(categories);
+      const parsedMarquee = marqueeInput.split(',').map((s) => s.trim()).filter(Boolean);
+      await updateMarqueeSkills(parsedMarquee);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err: any) {
+      setSaveError(err.message || 'Could not sync skill categories to the cloud.');
+    }
   };
 
   return (
@@ -51,6 +58,8 @@ export const SkillsTab: React.FC = () => {
           <span>{saved ? 'Saved Changes!' : 'Save All Skills'}</span>
         </button>
       </div>
+
+      {saveError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{saveError}</div>}
 
       {/* Marquee Banner Input */}
       <div className="p-4 rounded-2xl bg-surface border border-white/10 space-y-2">

@@ -17,7 +17,8 @@ import {
   supabase, 
   isSupabaseConfigured, 
   uploadPortfolioFile,
-  sendContactInquiry 
+  sendContactInquiry,
+  UploadOptions
 } from '../lib/supabase';
 const ADMIN_EMAIL = 'mh9456605@gmail.com';
 
@@ -37,7 +38,7 @@ interface PortfolioContextType {
   generateTypeScriptCode: () => string;
   
   // Storage & Media
-  uploadFile: (file: File, bucket: 'portfolio-media' | 'portfolio-documents', prefix?: string) => Promise<{ url: string; error?: string }>;
+  uploadFile: (file: File, bucket: 'portfolio-media' | 'portfolio-documents', prefix?: string, options?: UploadOptions) => Promise<{ url: string; error?: string }>;
   
   // Data Mutators
   updatePersonal: (info: Partial<PersonalInfo>) => Promise<void>;
@@ -77,7 +78,7 @@ interface PortfolioContextType {
   refreshInquiries: () => Promise<void>;
   markInquiryRead: (id: string) => Promise<void>;
   deleteInquiry: (id: string) => Promise<void>;
-  submitContact: (inquiry: { name: string; email: string; subject?: string; message: string }) => Promise<{ success: boolean; error?: string }>;
+  submitContact: (inquiry: { name: string; email: string; subject?: string; message: string }) => Promise<{ success: boolean; error?: string; notificationSent?: boolean }>;
   
   // Backup & Reset
   resetToDefaults: () => void;
@@ -128,6 +129,25 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isAdminOpen, setIsAdminOpen] = useState(false);
 
   const isConfigured = isSupabaseConfigured();
+
+  // Apply persisted theme choices globally without a redeploy.
+  useEffect(() => {
+    const root = document.documentElement;
+    const accent = data.settings.themeAccent || 'cyan';
+    const supportedAccents = ['cyan', 'violet', 'emerald', 'rose', 'amber'];
+    if (/^#[0-9a-f]{6}$/i.test(accent)) {
+      root.dataset.themeAccent = 'custom';
+      root.style.setProperty('--portfolio-accent', accent);
+    } else {
+      root.dataset.themeAccent = supportedAccents.includes(accent) ? accent : 'cyan';
+      root.style.removeProperty('--portfolio-accent');
+    }
+
+    const fonts = ['plus-jakarta', 'inter', 'space-grotesk'];
+    const appearances = ['midnight', 'charcoal', 'deep-navy'];
+    root.dataset.themeFont = fonts.includes(data.settings.themeFont) ? data.settings.themeFont : 'plus-jakarta';
+    root.dataset.themeAppearance = appearances.includes(data.settings.themeAppearance) ? data.settings.themeAppearance : 'midnight';
+  }, [data.settings.themeAccent, data.settings.themeFont, data.settings.themeAppearance]);
 
   // Save to localStorage as local fast-cache
   useEffect(() => {
@@ -226,6 +246,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           };
           if (p.stats) next.stats = p.stats;
           if (p.social_links) next.socialLinks = p.social_links;
+          if (Array.isArray(p.skill_categories)) next.skillCategories = p.skill_categories;
         }
 
         if (projectsRes.data && projectsRes.data.length > 0) {
@@ -308,6 +329,12 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             location: row.location || '',
             badge: row.badge || 'In Progress',
             description: row.description || '',
+            qualification: row.qualification || '',
+            boardUniversity: row.board_university || '',
+            gradeCgpa: row.grade_cgpa || '',
+            totalMarksScale: row.total_marks_scale || '',
+            achievements: row.achievements || '',
+            institutionWebsite: row.institution_website || '',
             displayOrder: row.display_order ?? 0,
             isVisible: row.is_visible ?? true
           }));
@@ -324,6 +351,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             metaDescription: s.meta_description || prev.settings.metaDescription,
             logoText: s.logo_text || prev.settings.logoText,
             themeAccent: s.theme_accent || prev.settings.themeAccent,
+            themeFont: s.theme_font || prev.settings.themeFont,
+            themeAppearance: s.theme_appearance || prev.settings.themeAppearance,
             sectionsVisibility: {
               ...prev.settings.sectionsVisibility,
               ...(s.sections_visibility || {})
@@ -443,7 +472,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_profile').update({
+        const { error } = await supabase.from('portfolio_profile').update({
           full_name: info.fullName,
           first_name: info.firstName,
           title: info.title,
@@ -462,8 +491,10 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           summary: info.summary,
           updated_at: new Date().toISOString()
         }).eq('id', 'main');
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to sync personal info with Supabase:', err);
+        throw err;
       }
     }
   };
@@ -698,6 +729,15 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Skills
   const updateSkillCategories = async (skillCategories: SkillCategory[]) => {
     setData((prev) => ({ ...prev, skillCategories }));
+    if (isConfigured) {
+      const { error } = await supabase.from('portfolio_profile')
+        .update({ skill_categories: skillCategories, updated_at: new Date().toISOString() })
+        .eq('id', 'main');
+      if (error) {
+        console.error('Failed to sync skill categories with Supabase:', error);
+        throw error;
+      }
+    }
   };
 
   const updateMarqueeSkills = async (marqueeSkills: string[]) => {
@@ -722,7 +762,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_experience').insert([{
+        const { error } = await supabase.from('portfolio_experience').insert([{
           id,
           role: newExp.role,
           company: newExp.company,
@@ -739,8 +779,10 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           display_order: (data.experience.length + 1),
           is_visible: newExp.isVisible
         }]);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to add experience in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -768,9 +810,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (updated.currentlyWorking !== undefined) payload.currently_working = updated.currentlyWorking;
         if (updated.isVisible !== undefined) payload.is_visible = updated.isVisible;
 
-        await supabase.from('portfolio_experience').update(payload).eq('id', id);
+        const { error } = await supabase.from('portfolio_experience').update(payload).eq('id', id);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to update experience in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -783,9 +827,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_experience').delete().eq('id', id);
+        const { error } = await supabase.from('portfolio_experience').delete().eq('id', id);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to delete experience in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -798,7 +844,7 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_education').insert([{
+        const { error } = await supabase.from('portfolio_education').insert([{
           id,
           degree: newEdu.degree,
           institution: newEdu.institution,
@@ -806,11 +852,19 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           location: newEdu.location,
           badge: newEdu.badge,
           description: newEdu.description || '',
+          qualification: newEdu.qualification || '',
+          board_university: newEdu.boardUniversity || '',
+          grade_cgpa: newEdu.gradeCgpa || '',
+          total_marks_scale: newEdu.totalMarksScale || '',
+          achievements: newEdu.achievements || '',
+          institution_website: newEdu.institutionWebsite || '',
           display_order: (data.education.length + 1),
           is_visible: newEdu.isVisible
         }]);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to add education in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -830,11 +884,19 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (updated.location !== undefined) payload.location = updated.location;
         if (updated.badge !== undefined) payload.badge = updated.badge;
         if (updated.description !== undefined) payload.description = updated.description;
+        if (updated.qualification !== undefined) payload.qualification = updated.qualification;
+        if (updated.boardUniversity !== undefined) payload.board_university = updated.boardUniversity;
+        if (updated.gradeCgpa !== undefined) payload.grade_cgpa = updated.gradeCgpa;
+        if (updated.totalMarksScale !== undefined) payload.total_marks_scale = updated.totalMarksScale;
+        if (updated.achievements !== undefined) payload.achievements = updated.achievements;
+        if (updated.institutionWebsite !== undefined) payload.institution_website = updated.institutionWebsite;
         if (updated.isVisible !== undefined) payload.is_visible = updated.isVisible;
 
-        await supabase.from('portfolio_education').update(payload).eq('id', id);
+        const { error } = await supabase.from('portfolio_education').update(payload).eq('id', id);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to update education in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -847,9 +909,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (isConfigured) {
       try {
-        await supabase.from('portfolio_education').delete().eq('id', id);
+        const { error } = await supabase.from('portfolio_education').delete().eq('id', id);
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to delete education in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -864,15 +928,20 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (isConfigured) {
       try {
         const payload: any = { updated_at: new Date().toISOString() };
-        if (settings.siteTitle) payload.site_title = settings.siteTitle;
-        if (settings.metaDescription) payload.meta_description = settings.metaDescription;
-        if (settings.logoText) payload.logo_text = settings.logoText;
-        if (settings.themeAccent) payload.theme_accent = settings.themeAccent;
-        if (settings.sectionsVisibility) payload.sections_visibility = settings.sectionsVisibility;
+        if (settings.siteTitle !== undefined) payload.site_title = settings.siteTitle;
+        if (settings.metaDescription !== undefined) payload.meta_description = settings.metaDescription;
+        if (settings.logoText !== undefined) payload.logo_text = settings.logoText;
+        if (settings.themeAccent !== undefined) payload.theme_accent = settings.themeAccent;
+        if (settings.themeFont !== undefined) payload.theme_font = settings.themeFont;
+        if (settings.themeAppearance !== undefined) payload.theme_appearance = settings.themeAppearance;
+        if (settings.sectionsVisibility !== undefined) payload.sections_visibility = settings.sectionsVisibility;
 
-        await supabase.from('portfolio_site_settings').update(payload).eq('id', 'settings');
+        const { error } = await supabase.from('portfolio_site_settings')
+          .update(payload).eq('id', 'settings').select('id').single();
+        if (error) throw error;
       } catch (err) {
         console.error('Failed to update site settings in Supabase:', err);
+        throw err;
       }
     }
   };
@@ -882,7 +951,11 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ...data.settings.sectionsVisibility,
       [section]: !data.settings.sectionsVisibility[section]
     };
-    await updateSettings({ sectionsVisibility: updated });
+    try {
+      await updateSettings({ sectionsVisibility: updated });
+    } catch (err) {
+      console.error('Section visibility was updated locally but could not sync to Supabase:', err);
+    }
   };
 
   // Contact Inquiries
@@ -913,8 +986,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   // Storage
-  const uploadFile = async (file: File, bucket: 'portfolio-media' | 'portfolio-documents', prefix = '') => {
-    return await uploadPortfolioFile(file, bucket, prefix);
+  const uploadFile = async (file: File, bucket: 'portfolio-media' | 'portfolio-documents', prefix = '', options: UploadOptions = {}) => {
+    return await uploadPortfolioFile(file, bucket, prefix, options);
   };
 
   // GitHub Sync

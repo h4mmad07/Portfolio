@@ -21,6 +21,7 @@ export const Contact: React.FC = () => {
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [notificationSent, setNotificationSent] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   
   const [formData, setFormData] = useState({
@@ -56,6 +57,7 @@ export const Contact: React.FC = () => {
     try {
       const result = await submitContact(formData);
       if (result.success) {
+        setNotificationSent(result.notificationSent === true);
         setSubmitSuccess(true);
         setFormData({ name: '', email: '', subject: '', message: '' });
         confetti({
@@ -168,7 +170,7 @@ export const Contact: React.FC = () => {
                 Send a Direct Message
               </h3>
               <p className="text-sm text-slate-300 mb-6">
-                Your message is stored securely and delivered to my notification inbox.
+                Your message is stored securely. An email notification is sent when the mail service is configured.
               </p>
 
               {submitSuccess ? (
@@ -176,9 +178,11 @@ export const Contact: React.FC = () => {
                   <div className="w-12 h-12 rounded-full bg-emerald-500/20 mx-auto flex items-center justify-center text-emerald-400">
                     <Check className="w-6 h-6" />
                   </div>
-                  <h4 className="font-bold text-lg text-white font-display">Message Delivered!</h4>
+                  <h4 className="font-bold text-lg text-white font-display">{notificationSent ? 'Message Received!' : 'Message Saved!'}</h4>
                   <p className="text-xs sm:text-sm text-slate-300 max-w-md mx-auto">
-                    Thank you for reaching out, Muhammad Hammad will get back to you shortly.
+                    {notificationSent
+                      ? 'Your message was saved and an email notification was sent successfully. Thank you for reaching out.'
+                      : 'Your message was saved securely, but the email notification could not be confirmed. It remains available in the admin dashboard.'}
                   </p>
                   <button
                     onClick={() => setSubmitSuccess(false)}
