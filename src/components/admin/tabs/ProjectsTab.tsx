@@ -1,6 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { usePortfolio } from '../../../context/PortfolioContext';
 import { Project } from '../../../types/portfolio';
+import type { UploadProgress } from '../../../lib/supabase';
+import { UploadProgressPanel } from '../UploadProgressPanel';
 import { 
   Plus, 
   Edit2, 
@@ -27,6 +29,10 @@ export const ProjectsTab: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const [pendingUpload, setPendingUpload] = useState<{ kind: 'thumbnail'; file: File } | { kind: 'gallery'; files: File[] } | null>(null);
+  const [canRetryUpload, setCanRetryUpload] = useState(false);
+  const uploadControllerRef = useRef<AbortController | null>(null);
 
   const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.ogg', '.mov', '.avi'];
   const isVideoUrl = (url: string): boolean => {
@@ -108,54 +114,80 @@ export const ProjectsTab: React.FC = () => {
     setUploadError('');
   };
 
-  // Thumbnail file upload
-  const handleThumbnailUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const startMediaUpload = async (pending: { kind: 'thumbnail'; file: File } | { kind: 'gallery'; files: File[] }) => {
+    const controller = new AbortController();
+    uploadControllerRef.current = controller;
+    setPendingUpload(pending);
     setIsUploading(true);
     setUploadError('');
+    setCanRetryUpload(false);
+
+    const files = pending.kind === 'thumbnail' ? [pending.file] : pending.files;
+    const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+    let completedBytes = 0;
+    setUploadProgress({ loadedBytes: 0, totalBytes, percent: 0, speedBps: 0, etaSeconds: null });
 
     try {
-      const res = await uploadFile(file, 'portfolio-media', 'project-thumbnails');
-      if (res.url) {
+      if (pending.kind === 'thumbnail') {
+        const res = await uploadFile(pending.file, 'portfolio-media', 'project-thumbnails', {
+          signal: controller.signal,
+          onProgress: (progress) => setUploadProgress(progress),
+        });
+        if (!res.url) throw new Error(res.error || 'Failed to upload thumbnail.');
         setForm((prev) => ({ ...prev, thumbnailUrl: res.url }));
       } else {
-        setUploadError(res.error || 'Failed to upload thumbnail.');
-      }
-    } catch (err: any) {
-      setUploadError(err.message || 'Upload error.');
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  // Multiple screenshots upload
-  const handleScreenshotsUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    setIsUploading(true);
-    setUploadError('');
-
-    try {
-      const uploadedUrls: string[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const res = await uploadFile(files[i], 'portfolio-media', 'project-gallery');
-        if (res.url) {
-          uploadedUrls.push(res.url);
+        for (let index = 0; index < files.length; index++) {
+          const file = files[index];
+          const res = await uploadFile(file, 'portfolio-media', 'project-gallery', {
+            signal: controller.signal,
+            onProgress: (progress) => {
+              const loadedBytes = completedBytes + progress.loadedBytes;
+              const remainingBytes = Math.max(0, totalBytes - loadedBytes);
+              setUploadProgress({
+                loadedBytes,
+                totalBytes,
+                percent: totalBytes > 0 ? (loadedBytes / totalBytes) * 100 : 100,
+                speedBps: progress.speedBps,
+                etaSeconds: progress.speedBps > 0 ? remainingBytes / progress.speedBps : null,
+              });
+            },
+          });
+          if (!res.url) {
+            setPendingUpload({ kind: 'gallery', files: files.slice(index) });
+            throw new Error(res.error || 'One of the gallery files failed to upload.');
+          }
+          completedBytes += file.size;
+          setForm((prev) => ({ ...prev, screenshots: [...(prev.screenshots || []), res.url] }));
         }
       }
-      setForm((prev) => ({
-        ...prev,
-        screenshots: [...(prev.screenshots || []), ...uploadedUrls]
-      }));
+      setCanRetryUpload(false);
+      setPendingUpload(null);
     } catch (err: any) {
-      setUploadError(err.message || 'Error uploading screenshots.');
+      setUploadError(err.message || 'Media upload failed.');
+      setCanRetryUpload(Boolean(pendingUpload || pending));
+      if (pending.kind === 'gallery' && controller.signal.aborted) {
+        // Retry starts from the file currently being uploaded; previously completed files stay attached.
+        setPendingUpload((current) => current || pending);
+      }
     } finally {
+      if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
       setIsUploading(false);
     }
   };
+
+  const handleThumbnailUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) await startMediaUpload({ kind: 'thumbnail', file });
+  };
+
+  const handleScreenshotsUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (files.length) await startMediaUpload({ kind: 'gallery', files });
+  };
+
+  const handleCancelUpload = () => uploadControllerRef.current?.abort();
 
   const removeScreenshot = (index: number) => {
     setForm((prev) => ({
@@ -224,6 +256,14 @@ export const ProjectsTab: React.FC = () => {
           <span>{uploadError}</span>
         </div>
       )}
+      <UploadProgressPanel
+        progress={uploadProgress}
+        isUploading={isUploading}
+        canRetry={canRetryUpload}
+        onCancel={handleCancelUpload}
+        onRetry={() => pendingUpload && void startMediaUpload(pendingUpload)}
+        label="Uploading project media"
+      />
 
       {/* Editor Modal / Form */}
       {(isCreating || editingId) && (
