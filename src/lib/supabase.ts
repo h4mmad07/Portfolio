@@ -115,7 +115,7 @@ export async function uploadPortfolioFile(
     const safePrefix = prefix.split('/').filter(Boolean).map((part) => encodeURIComponent(part)).join('/');
     const objectPath = `${safePrefix ? safePrefix + '/' : ''}${Date.now()}_${cleanFileName}`;
     const encodedPath = objectPath.split('/').map((part) => encodeURIComponent(part)).join('/');
-    const endpoint = `${rawUrl.replace(/\\/$/, '')}/storage/v1/object/${bucket}/${encodedPath}`;
+    const endpoint = `${rawUrl.replace(/\/+$/, '')}/storage/v1/object/${bucket}/${encodedPath}`;
 
     const result = await new Promise<{ ok: boolean; message?: string }>((resolve) => {
       const xhr = new XMLHttpRequest();
