@@ -130,14 +130,24 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const isConfigured = isSupabaseConfigured();
 
-  // Apply the selected accent preset across the public site and admin UI.
+  // Apply persisted theme choices globally without a redeploy.
   useEffect(() => {
+    const root = document.documentElement;
+    const accent = data.settings.themeAccent || 'cyan';
     const supportedAccents = ['cyan', 'violet', 'emerald', 'rose', 'amber'];
-    const selectedAccent = supportedAccents.includes(data.settings.themeAccent)
-      ? data.settings.themeAccent
-      : 'cyan';
-    document.documentElement.dataset.themeAccent = selectedAccent;
-  }, [data.settings.themeAccent]);
+    if (/^#[0-9a-f]{6}$/i.test(accent)) {
+      root.dataset.themeAccent = 'custom';
+      root.style.setProperty('--portfolio-accent', accent);
+    } else {
+      root.dataset.themeAccent = supportedAccents.includes(accent) ? accent : 'cyan';
+      root.style.removeProperty('--portfolio-accent');
+    }
+
+    const fonts = ['plus-jakarta', 'inter', 'space-grotesk'];
+    const appearances = ['midnight', 'charcoal', 'deep-navy'];
+    root.dataset.themeFont = fonts.includes(data.settings.themeFont) ? data.settings.themeFont : 'plus-jakarta';
+    root.dataset.themeAppearance = appearances.includes(data.settings.themeAppearance) ? data.settings.themeAppearance : 'midnight';
+  }, [data.settings.themeAccent, data.settings.themeFont, data.settings.themeAppearance]);
 
   // Save to localStorage as local fast-cache
   useEffect(() => {
@@ -341,6 +351,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             metaDescription: s.meta_description || prev.settings.metaDescription,
             logoText: s.logo_text || prev.settings.logoText,
             themeAccent: s.theme_accent || prev.settings.themeAccent,
+            themeFont: s.theme_font || prev.settings.themeFont,
+            themeAppearance: s.theme_appearance || prev.settings.themeAppearance,
             sectionsVisibility: {
               ...prev.settings.sectionsVisibility,
               ...(s.sections_visibility || {})
@@ -906,6 +918,8 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (settings.metaDescription !== undefined) payload.meta_description = settings.metaDescription;
         if (settings.logoText !== undefined) payload.logo_text = settings.logoText;
         if (settings.themeAccent !== undefined) payload.theme_accent = settings.themeAccent;
+        if (settings.themeFont !== undefined) payload.theme_font = settings.themeFont;
+        if (settings.themeAppearance !== undefined) payload.theme_appearance = settings.themeAppearance;
         if (settings.sectionsVisibility !== undefined) payload.sections_visibility = settings.sectionsVisibility;
 
         const { error } = await supabase.from('portfolio_site_settings')
