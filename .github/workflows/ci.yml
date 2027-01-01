@@ -30,5 +30,9 @@ jobs:
         run: |
           npm audit --json > /tmp/npm-audit.json || true
           node -e "const report = require('/tmp/npm-audit.json'); console.log(JSON.stringify(report.vulnerabilities || {}, null, 2));"
+      - name: Production dependency audit
+        run: |
+          npm audit --omit=dev --json > /tmp/npm-production-audit.json || true
+          node -e "const report = require('/tmp/npm-production-audit.json'); console.log(JSON.stringify(report.metadata?.vulnerabilities || {}, null, 2)); console.log(JSON.stringify(report.vulnerabilities || {}, null, 2));"
       - name: Build production bundle
         run: npm run build
