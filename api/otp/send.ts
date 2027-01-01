@@ -53,7 +53,7 @@ export default async function handler(req: any, res: any) {
       const baseUrl = new URL(process.env.APP_BASE_URL || DEFAULT_APP_URL);
       if (baseUrl.protocol !== 'https:') throw new Error('Reset links must use HTTPS.');
       resetUrl = new URL('/admin/login', baseUrl);
-      resetUrl.searchParams.set('token', token);
+      resetUrl.hash = new URLSearchParams({ token }).toString();
     } catch {
       await supabase.from('password_reset_grants').update({ used: true }).eq('token_hash', tokenHash);
       return res.status(503).json({ error: 'Password recovery is temporarily unavailable.' });
