@@ -5,11 +5,11 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: var(--portfolio-font-sans, 'Plus Jakarta Sans'), system-ui, sans-serif;
   }
   
   body {
-    background-color: #07090e;
+    background-color: var(--portfolio-bg, #07090e);
     color: #f8fafc;
     overflow-x: hidden;
   }
@@ -18,7 +18,7 @@
     width: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #07090e;
+    background: var(--portfolio-bg, #07090e);
   }
   ::-webkit-scrollbar-thumb {
     background: #1f293d;
@@ -26,7 +26,7 @@
     border: 2px solid #07090e;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #00f2fe;
+    background: var(--portfolio-accent, #00f2fe);
   }
 }
 
@@ -42,7 +42,7 @@
 
 @layer utilities {
   .font-display {
-    font-family: 'Plus Jakarta Sans', 'Space Grotesk', sans-serif;
+    font-family: var(--portfolio-font-display, 'Plus Jakarta Sans'), var(--portfolio-font-sans, sans-serif);
   }
   
   .font-mono {
@@ -150,4 +150,34 @@ html[data-theme-accent] [class~="hover:border-cyan-400"]:hover { border-color: v
 html[data-theme-accent] [class~="from-cyan-500"] {
   --tw-gradient-from: var(--portfolio-accent) var(--tw-gradient-from-position) !important;
   --tw-gradient-to: color-mix(in srgb, var(--portfolio-accent) 0%, transparent) var(--tw-gradient-to-position) !important;
+}
+
+
+/* Persistent appearance and typography presets from the admin Theme Studio. */
+html[data-theme-appearance="midnight"] {
+  --portfolio-bg: #07090e;
+  --portfolio-surface: #0d1117;
+  --portfolio-surface-light: #161b22;
+}
+html[data-theme-appearance="charcoal"] {
+  --portfolio-bg: #101114;
+  --portfolio-surface: #181a20;
+  --portfolio-surface-light: #242731;
+}
+html[data-theme-appearance="deep-navy"] {
+  --portfolio-bg: #050b16;
+  --portfolio-surface: #0a1424;
+  --portfolio-surface-light: #14243a;
+}
+html[data-theme-font="plus-jakarta"] {
+  --portfolio-font-sans: 'Plus Jakarta Sans';
+  --portfolio-font-display: 'Plus Jakarta Sans';
+}
+html[data-theme-font="inter"] {
+  --portfolio-font-sans: 'Inter';
+  --portfolio-font-display: 'Inter';
+}
+html[data-theme-font="space-grotesk"] {
+  --portfolio-font-sans: 'Space Grotesk';
+  --portfolio-font-display: 'Space Grotesk';
 }
