@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import type { UploadProgress } from '../../../lib/supabase';
+import { UploadProgressPanel } from '../UploadProgressPanel';
 import { usePortfolio } from '../../../context/PortfolioContext';
 import { 
   FileText, 
@@ -12,25 +13,7 @@ import {
   ExternalLink,
   ShieldCheck,
   FolderOpen,
-  XCircle,
-  RefreshCw
 } from 'lucide-react';
-
-const formatBytes = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-};
-
-const formatSpeed = (bytesPerSecond: number): string => `${formatBytes(bytesPerSecond)}/s`;
-
-const formatEta = (seconds: number | null): string => {
-  if (seconds === null || !Number.isFinite(seconds)) return 'Calculating…';
-  if (seconds < 60) return `${Math.ceil(seconds)} sec`;
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = Math.ceil(seconds % 60);
-  return `${minutes}m ${remainingSeconds}s`;
-};
 
 export const MediaTab: React.FC = () => {
   const { data, updatePersonal, uploadFile } = usePortfolio();
@@ -135,42 +118,14 @@ export const MediaTab: React.FC = () => {
         </div>
       )}
 
-      {isUploadingResume && uploadProgress && (
-        <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/5 p-4 space-y-3" aria-live="polite">
-          <div className="flex items-center justify-between gap-3 text-xs">
-            <span className="font-semibold text-white">Uploading CV</span>
-            <span className="font-mono tabular-nums text-cyan-300">{Math.round(uploadProgress.percent)}%</span>
-          </div>
-          <div
-            className="h-2 overflow-hidden rounded-full bg-slate-800"
-            role="progressbar"
-            aria-label="CV upload progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(uploadProgress.percent)}
-          >
-            <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-[width] duration-150" style={{ width: `${uploadProgress.percent}%` }} />
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-muted sm:grid-cols-4">
-            <span>{formatBytes(uploadProgress.loadedBytes)} / {formatBytes(uploadProgress.totalBytes)}</span>
-            <span>{formatSpeed(uploadProgress.speedBps)}</span>
-            <span>ETA: {formatEta(uploadProgress.etaSeconds)}</span>
-            <span className="text-right">{uploadProgress.percent >= 100 ? 'Finalizing…' : 'In progress'}</span>
-          </div>
-          <button type="button" onClick={handleCancelUpload} className="inline-flex items-center gap-1.5 rounded-lg border border-red-400/25 px-3 py-1.5 text-xs text-red-300 hover:bg-red-400/10">
-            <XCircle className="h-3.5 w-3.5" /> Cancel upload
-          </button>
-        </div>
-      )}
-
-      {canRetryUpload && selectedResumeFile && !isUploadingResume && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-amber-400/5 p-3">
-          <span className="text-xs text-amber-200">The upload did not complete. You can retry the same file.</span>
-          <button type="button" onClick={() => void startResumeUpload(selectedResumeFile)} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/30 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-300/10">
-            <RefreshCw className="h-3.5 w-3.5" /> Retry upload
-          </button>
-        </div>
-      )}
+      <UploadProgressPanel
+        progress={uploadProgress}
+        isUploading={isUploadingResume}
+        canRetry={canRetryUpload && Boolean(selectedResumeFile)}
+        onCancel={handleCancelUpload}
+        onRetry={() => selectedResumeFile && void startResumeUpload(selectedResumeFile)}
+        label="Uploading CV"
+      />
 
       {/* CV Box */}
       <div className="p-6 rounded-3xl bg-surface border border-white/10 space-y-4">
