@@ -218,7 +218,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
             </div>
           </div>
 
-          <div className="border-b border-white/10 bg-slate-900/80 p-4 sm:px-6">
+          <div className="print:hidden border-b border-white/10 bg-slate-900/80 p-4 sm:px-6">
             <div className="mx-auto max-w-4xl">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
