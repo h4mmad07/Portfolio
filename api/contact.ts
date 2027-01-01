@@ -34,7 +34,18 @@ export default async function handler(req: any, res: any) {
   let notificationSent = false;
   const resendKey = process.env.RESEND_API_KEY;
   const fromEmail = process.env.RESEND_FROM_EMAIL;
-  if (resendKey && fromEmail) {
+  // Always resolve the notification destination from the saved Admin Profile email.
+  // Never trust a recipient supplied by the public contact form.
+  const { data: ownerProfile, error: ownerProfileError } = await supabase
+    .from('portfolio_profile')
+    .select('email')
+    .eq('id', 'main')
+    .maybeSingle();
+  const notificationRecipient = typeof ownerProfile?.email === 'string'
+    ? ownerProfile.email.trim().toLowerCase()
+    : '';
+  const validNotificationRecipient = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(notificationRecipient);
+  if (!ownerProfileError && validNotificationRecipient && resendKey && fromEmail) {
     const safeSubject = (subject || 'New portfolio contact message').replace(/[\\r\\n]+/g, ' ').slice(0, 160);
     try {
       const mail = await fetch('https://api.resend.com/emails', {
@@ -42,7 +53,7 @@ export default async function handler(req: any, res: any) {
         headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           from: fromEmail,
-          to: ['mh9456605@gmail.com'],
+          to: [notificationRecipient],
           reply_to: email,
           subject: safeSubject,
           text: `New message from ${name} <${email}>\\n\\nSubject: ${subject || '(not provided)'}\\n\\n${message}`,
