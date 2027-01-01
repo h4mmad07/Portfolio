@@ -34,7 +34,7 @@ export const UploadProgressPanel: React.FC<UploadProgressPanelProps> = ({
   if (!isUploading && !canRetry) return null;
 
   return (
-    <div className="mt-3 rounded-xl border border-cyan-500/25 bg-cyan-500/5 p-3 space-y-2" aria-live="polite">
+    <div className="fixed bottom-5 right-5 z-[100] w-[min(92vw,380px)] rounded-xl border border-cyan-500/30 bg-slate-950/95 p-4 shadow-2xl shadow-black/40 backdrop-blur-md space-y-2" aria-live="polite">
       {isUploading && progress && (
         <>
           <div className="flex items-center justify-between gap-3 text-xs">
