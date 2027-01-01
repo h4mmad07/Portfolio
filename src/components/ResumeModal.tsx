@@ -136,12 +136,17 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                 </div>
                 <div className="absolute right-[30px] top-[32px] flex h-[172px] w-[172px] items-center justify-center overflow-hidden rounded-full bg-[#2a4363] p-[8px]">
                   <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#e4eaf2]">
-                    {profileImage ? (
-                      <img src={profileImage} alt={data.personal.fullName} crossOrigin="anonymous" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="text-[42px] font-bold tracking-tight text-[#14263d]">
-                        {(data.personal.firstName || data.personal.fullName || 'MH').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
-                      </span>
+                    <span className="absolute inset-0 flex items-center justify-center text-[42px] font-bold tracking-tight text-[#14263d]">
+                      {(data.personal.firstName || data.personal.fullName || 'MH').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
+                    </span>
+                    {profileImage && (
+                      <img
+                        src={profileImage}
+                        alt={data.personal.fullName}
+                        crossOrigin="anonymous"
+                        onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                        className="relative z-10 h-full w-full object-cover"
+                      />
                     )}
                   </div>
                 </div>
