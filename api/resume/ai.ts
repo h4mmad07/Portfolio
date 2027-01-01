@@ -128,24 +128,48 @@ export default async function handler(req: any, res: any) {
   ].join('\n\n');
 
   try {
-    const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
-      }),
-    });
-    const result: any = await response.json();
-    if (!response.ok) {
-      console.error('Gemini resume API error:', response.status, result?.error?.status || 'unknown');
-      return res.status(502).json({ error: 'The AI service could not complete this request. Please try again.' });
+    const configuredModel = (process.env.GEMINI_MODEL || '').trim();
+    const models = Array.from(new Set([configuredModel, 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter(Boolean)));
+    let lastProviderError: any = null;
+    for (const model of models) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 45000);
+      let response: Response;
+      let result: any;
+      try {
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: mode === 'suggest' ? 512 : 2048 },
+          }),
+        });
+        result = await response.json();
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (!response.ok) {
+        lastProviderError = { status: response.status, reason: result?.error?.status || 'unknown', message: cleanText(result?.error?.message, 300) };
+        console.error('Gemini resume API error:', model, response.status, lastProviderError.reason, lastProviderError.message);
+        if ((response.status === 404 || response.status === 400) && models.indexOf(model) < models.length - 1) continue;
+        if (response.status === 429 || response.status === 503) {
+          return res.status(502).json({ error: 'Gemini is temporarily busy or the request quota is exhausted. Please wait briefly and try again.' });
+        }
+        break;
+      }
+      const generatedText = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || '').join('');
+      if (!generatedText) return res.status(502).json({ error: 'Gemini returned an empty response. Please try again.' });
+      const output = extractJson(generatedText);
+      return res.status(200).json({ success: true, data: output, model });
     }
-    const generatedText = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || '').join('');
-    if (!generatedText) return res.status(502).json({ error: 'The AI returned an empty response. Please try again.' });
-    const output = extractJson(generatedText);
-    return res.status(200).json({ success: true, data: output });
+    return res.status(502).json({
+      error: lastProviderError?.status === 404
+        ? 'The configured Gemini model is unavailable. Automatic fallback models also failed. Check the GEMINI_MODEL setting in Vercel and use gemini-3.8-flash.'
+        : 'Gemini could not generate this CV. Please check the model configuration and try again.',
+      diagnostic: lastProviderError ? { status: lastProviderError.status, reason: lastProviderError.reason, message: lastProviderError.message } : undefined,
+    });
   } catch (error) {
     console.error('AI resume request failed:', error);
     return res.status(502).json({ error: 'Could not generate tailored resume content. Please try again.' });
