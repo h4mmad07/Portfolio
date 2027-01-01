@@ -138,6 +138,9 @@ export const ProjectsTab: React.FC = () => {
       } else {
         for (let index = 0; index < files.length; index++) {
           const file = files[index];
+          // Keep the retry queue focused on the current and remaining files so
+          // cancelling midway never uploads already-completed gallery items twice.
+          setPendingUpload({ kind: 'gallery', files: files.slice(index) });
           const res = await uploadFile(file, 'portfolio-media', 'project-gallery', {
             signal: controller.signal,
             onProgress: (progress) => {
