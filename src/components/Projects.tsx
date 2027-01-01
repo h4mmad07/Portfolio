@@ -63,7 +63,7 @@ export const Projects: React.FC = () => {
       if (sortOrder === 'newest') return Number.parseInt(b.year, 10) - Number.parseInt(a.year, 10);
       if (sortOrder === 'oldest') return Number.parseInt(a.year, 10) - Number.parseInt(b.year, 10);
       if (sortOrder === 'title') return a.title.localeCompare(b.title);
-      return Number(a.featured) - Number(b.featured) || (a.displayOrder ?? 9999) - (b.displayOrder ?? 9999);
+      return Number(b.featured) - Number(a.featured) || (a.displayOrder ?? 9999) - (b.displayOrder ?? 9999);
     });
 
   const getCategoryIcon = (cat: string) => {
@@ -122,6 +122,7 @@ export const Projects: React.FC = () => {
             <button
               key={cat}
               onClick={() => setSelectedFilter(cat)}
+              aria-pressed={selectedFilter === cat}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-300 ${
                 selectedFilter === cat
                   ? 'bg-cyan-500 text-slate-950 font-bold shadow-[0_0_20px_rgba(0,242,254,0.3)]'
