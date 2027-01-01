@@ -145,12 +145,18 @@ export const SettingsTab: React.FC = () => {
 
           <div>
             <label className="block text-[11px] font-mono text-slate-300 mb-1">THEME ACCENT</label>
-            <input
-              type="text"
+            <select
               value={form.themeAccent || 'cyan'}
               onChange={(e) => setForm({ ...form, themeAccent: e.target.value })}
               className="w-full px-3 py-2 rounded-xl bg-surface-light border border-white/10 text-white text-xs font-mono focus:border-cyan-400 focus:outline-none"
-            />
+            >
+              <option value="cyan">Electric Cyan</option>
+              <option value="violet">Neon Violet</option>
+              <option value="emerald">Cyber Emerald</option>
+              <option value="rose">Laser Rose</option>
+              <option value="amber">Solar Amber</option>
+            </select>
+            <p className="mt-1 text-[10px] text-muted">Accent preset applies across buttons, highlights, borders and focus states after saving.</p>
           </div>
 
           <div className="sm:col-span-2">
