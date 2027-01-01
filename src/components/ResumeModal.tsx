@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Download, Printer, FileText, Check, Loader2, Mail, Phone, MapPin, Globe } from 'lucide-react';
+import { X, Download, Printer, FileText, Check, Loader2 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 
 // @ts-ignore
@@ -17,326 +17,250 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
   const [isGenerating, setIsGenerating] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
 
+  const visibleProjects = (data.projects || [])
+    .filter((project) => project.isPublished !== false)
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || (a.displayOrder ?? 999) - (b.displayOrder ?? 999))
+    .slice(0, 2);
+  const visibleExperience = (data.experience || [])
+    .filter((item) => item.isVisible !== false)
+    .slice(0, 1);
+  const visibleEducation = (data.education || [])
+    .filter((item) => item.isVisible !== false);
+  const visibleCertifications = (data.certifications || [])
+    .filter((item) => item.isVisible !== false)
+    .slice(0, 3);
+  const visibleServices = (data.services || [])
+    .filter((item) => item.isVisible !== false)
+    .slice(0, 4);
+  const githubUrl = (data.socialLinks || []).find((item) => /github/i.test(item.name))?.url;
+  const linkedInUrl = (data.socialLinks || []).find((item) => /linkedin/i.test(item.name))?.url;
+  const profileImage = data.personal.profilePhoto || data.personal.avatarImg || data.personal.avatarDigitalImg;
+
   const handleDownloadPDF = async () => {
     if (!resumeRef.current) return;
     setIsGenerating(true);
     setDownloadSuccess(false);
 
     try {
-      // Ensure web fonts (Plus Jakarta Sans) are fully loaded
-      if (document.fonts) {
-        await document.fonts.ready;
-      }
-
+      if (document.fonts) await document.fonts.ready;
       const element = resumeRef.current;
-      const fileName = `${data.personal.fullName.replace(/\s+/g, '_')}_Resume.pdf`;
-      const marginTuple: [number, number, number, number] = [10, 10, 10, 10];
-
-      // Configure html2pdf with native DOM pagebreak avoidance
+      const fileName = `${(data.personal.fullName || 'Portfolio').replace(/[^a-z0-9]+/gi, '_')}_CV.pdf`;
       const opt = {
-        margin: marginTuple,
+        margin: 0,
         filename: fileName,
         image: { type: 'jpeg' as const, quality: 0.98 },
         html2canvas: {
-          scale: 2.5,
+          scale: 2,
           useCORS: true,
-          allowTaint: true,
+          allowTaint: false,
           logging: false,
           backgroundColor: '#ffffff',
-          windowWidth: 800,
+          windowWidth: 794,
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' as const },
-        pagebreak: {
-          mode: ['avoid-all', 'css', 'legacy'],
-          avoid: ['.resume-section', '.resume-item', 'li', 'p', 'h1', 'h2', 'h3', 'div']
-        }
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['.resume-section', '.resume-item'] },
       };
-
       await html2pdf().set(opt).from(element).save();
-
       setDownloadSuccess(true);
       setTimeout(() => setDownloadSuccess(false), 3000);
     } catch (err) {
-      console.error('Error generating PDF with html2pdf:', err);
-      alert('Failed to generate PDF. You can also use the Print button to Save as PDF!');
+      console.error('Error generating CV PDF:', err);
+      alert('Could not generate the CV PDF. Use Print / Save PDF as a fallback.');
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
+  const handlePrint = () => window.print();
 
   if (!isOpen) return null;
 
   return (
     <AnimatePresence>
-      <div className="resume-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-slate-950/80 backdrop-blur-md">
-        
-        {/* Backdrop Click to Close */}
+      <div className="resume-modal-overlay fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
         <div className="fixed inset-0 print-hidden" onClick={onClose} />
 
-        {/* Modal Container */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          initial={{ opacity: 0, scale: 0.97, y: 18 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="resume-modal-container relative w-full max-w-4xl bg-surface border border-white/10 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col z-10"
+          exit={{ opacity: 0, scale: 0.97, y: 18 }}
+          className="resume-modal-container relative z-10 my-auto flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-2xl"
         >
-          {/* Header Bar */}
-          <div className="resume-modal-header flex items-center justify-between px-5 py-4 border-b border-white/10 bg-surface-light/80 backdrop-blur-md">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-                <FileText className="w-5 h-5" />
+          <div className="resume-modal-header flex items-center justify-between gap-3 border-b border-white/10 bg-surface-light/80 px-4 py-3 sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-2 text-cyan-400">
+                <FileText className="h-5 w-5" />
               </div>
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-white font-display">
-                  Resume Preview (ATS Compliant)
-                </h3>
-                <p className="text-xs text-slate-400 hidden sm:block font-mono">
-                  Clean single-column layout formatted for corporate ATS screeners
-                </p>
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-bold text-white sm:text-base">CV Preview — Canva Template Layout</h3>
+                <p className="hidden text-[11px] text-slate-400 sm:block">A4, two-column design populated from your live portfolio profile.</p>
               </div>
             </div>
-
-            {/* Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               {data.personal.resumeUrl && (
-                <a
-                  href={data.personal.resumeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/20 text-cyan-300 text-xs font-semibold transition-all"
-                >
-                  <Download className="w-4 h-4 text-cyan-400" />
-                  <span>Master CV</span>
+                <a href={data.personal.resumeUrl} target="_blank" rel="noopener noreferrer" className="hidden rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-200 hover:border-cyan-400/50 sm:inline-flex">
+                  Existing CV
                 </a>
               )}
-
-              <button
-                onClick={handlePrint}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-light border border-white/15 hover:border-white/30 text-slate-200 text-xs font-semibold transition-all"
-                title="Print or Save as PDF via Browser"
-              >
-                <Printer className="w-4 h-4 text-cyan-400" />
-                <span>Print / Save PDF</span>
+              <button onClick={handlePrint} className="hidden items-center gap-1.5 rounded-lg border border-white/15 px-3 py-2 text-xs text-slate-200 hover:border-white/30 sm:inline-flex" title="Print or save as PDF">
+                <Printer className="h-4 w-4 text-cyan-400" /> Print
               </button>
-
-              <button
-                onClick={handleDownloadPDF}
-                disabled={isGenerating}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 text-xs font-bold transition-all shadow-[0_0_20px_rgba(0,242,254,0.3)] disabled:opacity-50"
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Generating...</span>
-                  </>
-                ) : downloadSuccess ? (
-                  <>
-                    <Check className="w-4 h-4 text-slate-950" />
-                    <span>Downloaded!</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-4 h-4" />
-                    <span>Download PDF</span>
-                  </>
-                )}
+              <button onClick={handleDownloadPDF} disabled={isGenerating} className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-slate-950 disabled:opacity-50">
+                {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : downloadSuccess ? <Check className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+                <span>{isGenerating ? 'Generating…' : downloadSuccess ? 'Downloaded' : 'Download CV'}</span>
               </button>
-
-              <button
-                onClick={onClose}
-                className="p-2 rounded-xl bg-surface-light border border-white/10 text-slate-400 hover:text-white transition-all ml-1"
-                aria-label="Close modal"
-              >
-                <X className="w-5 h-5" />
+              <button onClick={onClose} aria-label="Close CV preview" className="rounded-lg border border-white/10 p-2 text-slate-400 hover:text-white">
+                <X className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          {/* Modal Body: Scrollable Document View */}
-          <div className="overflow-y-auto p-4 sm:p-8 bg-slate-900/60 print:bg-white print:p-0">
-            
-            {/* Paper Document Representation */}
+          <div className="overflow-auto bg-slate-900/70 p-3 sm:p-6 print:bg-white print:p-0">
             <div
               ref={resumeRef}
               id="ats-resume-document"
-              className="mx-auto w-full max-w-[800px] bg-white text-slate-900 p-8 sm:p-12 shadow-xl border border-slate-200 rounded-sm"
-              style={{ 
-                color: '#0f172a',
-                fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" 
-              }}
+              className="mx-auto w-[794px] min-h-[1123px] overflow-hidden bg-white text-slate-900 shadow-xl"
+              style={{ width: '794px', minHeight: '1123px', fontFamily: "Arial, 'Plus Jakarta Sans', sans-serif", color: '#1f2a37' }}
             >
-              
-              {/* ATS Header */}
-              <header className="border-b-2 border-slate-800 pb-3 mb-5 text-center sm:text-left">
-                <h1 
-                  className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight uppercase"
-                  style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
-                >
-                  {data.personal.fullName}
-                </h1>
-                <p className="text-xs sm:text-sm font-bold text-slate-700 mt-1 uppercase tracking-wider">
-                  {data.personal.title}
-                </p>
-
-                {/* Contact Bar */}
-                <div className="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-1.5 text-xs text-slate-700 font-medium">
-                  {data.personal.email && (
-                    <span className="flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-slate-600 print-hidden" />
-                      <a href={`mailto:${data.personal.email}`} className="hover:underline">
-                        {data.personal.email}
-                      </a>
-                    </span>
-                  )}
-                  {data.personal.phone && (
-                    <span className="flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5 text-slate-600 print-hidden" />
-                      <span>{data.personal.phone}</span>
-                    </span>
-                  )}
-                  {data.personal.location && (
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-slate-600 print-hidden" />
-                      <span>{data.personal.location}</span>
-                    </span>
-                  )}
-                  <span className="flex items-center gap-1">
-                    <Globe className="w-3.5 h-3.5 text-slate-600 print-hidden" />
-                    <span>github.com/h4mmad07</span>
-                  </span>
+              {/* Template header: deep navy band */}
+              <header className="relative h-[236px] bg-[#14263d] px-[40px] pt-[40px] text-white">
+                <div className="max-w-[540px] pr-[8px]">
+                  <h1 className="text-[42px] font-bold leading-[1.12] tracking-[-1.2px]">{data.personal.fullName}</h1>
+                  <p className="mt-2 text-[17px] leading-6 text-[#c9d6e6]">{data.personal.title || 'Computer Science'}</p>
+                  <p className="mt-6 text-[12px] leading-5 text-white">
+                    {[data.personal.phone, data.personal.email, data.personal.location].filter(Boolean).join('   |   ')}
+                  </p>
+                  <p className="mt-1 break-all text-[12px] leading-5 text-white">
+                    {[linkedInUrl, githubUrl].filter(Boolean).join('   |   ')}
+                  </p>
+                </div>
+                <div className="absolute right-[30px] top-[32px] flex h-[172px] w-[172px] items-center justify-center overflow-hidden rounded-full bg-[#2a4363] p-[8px]">
+                  <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#e4eaf2]">
+                    {profileImage ? (
+                      <img src={profileImage} alt={data.personal.fullName} crossOrigin="anonymous" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="text-[42px] font-bold tracking-tight text-[#14263d]">
+                        {(data.personal.firstName || data.personal.fullName || 'MH').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </header>
 
-              {/* PROFESSIONAL SUMMARY */}
-              {data.personal.summary && (
-                <section className="resume-section mb-5" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                  <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-widest border-b border-slate-300 pb-1 mb-2 font-mono">
-                    Professional Summary
-                  </h2>
-                  <p className="text-slate-800 leading-relaxed text-xs sm:text-sm text-justify">
-                    {data.personal.summary}
-                  </p>
-                </section>
-              )}
+              {/* Template body: light sidebar + white content column */}
+              <div className="grid min-h-[887px] grid-cols-[250px_544px]">
+                <aside className="bg-[#f1f4f8] px-[30px] py-[30px]">
+                  <section className="resume-section mb-8">
+                    <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Technical Skills</h2>
+                    <div className="my-3 h-px bg-[#c9d2de]" />
+                    <div className="space-y-2">
+                      {(data.skillCategories || []).map((category, index) => (
+                        <div key={category.id || index} className="resume-item text-[12px] leading-[1.35]">
+                          <p className="font-bold text-[#14263d]">{category.title}</p>
+                          <p className="mt-0.5 text-[#1f2a37]">{category.skills.map((skill) => skill.name).join(', ')}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
 
-              {/* EDUCATION */}
-              {data.education && data.education.length > 0 && (
-                <section className="resume-section mb-5">
-                  <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-widest border-b border-slate-300 pb-1 mb-2 font-mono">
-                    Education
-                  </h2>
-                  <div className="space-y-3">
-                    {data.education.map((edu, idx) => (
-                      <div key={edu.id || idx} className="resume-item" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                        <div className="flex justify-between items-baseline font-bold text-slate-950 text-xs sm:text-sm">
-                          <span>{edu.degree}</span>
-                          <span className="font-mono text-xs text-slate-600 font-semibold">{edu.period}</span>
-                        </div>
-                        <div className="flex justify-between items-baseline text-slate-700 text-xs italic">
-                          <span>{edu.institution}</span>
-                          <span>{edu.location}</span>
-                        </div>
-                        {edu.description && (
-                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                            {edu.description}
-                          </p>
-                        )}
+                  {visibleServices.length > 0 && (
+                    <section className="resume-section mb-8">
+                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Focus Areas</h2>
+                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <ul className="list-disc space-y-1 pl-4 text-[12px] leading-[1.4] text-[#1f2a37]">
+                        {visibleServices.map((service) => <li key={service.id}>{service.title}</li>)}
+                      </ul>
+                    </section>
+                  )}
+
+                  {visibleEducation.length > 0 && (
+                    <section className="resume-section">
+                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Education</h2>
+                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <div className="space-y-4">
+                        {visibleEducation.map((education, index) => (
+                          <div key={education.id || index} className="resume-item text-[12px] leading-[1.4]">
+                            <p className="font-bold text-[#14263d]">{education.degree}</p>
+                            <p className="mt-0.5 text-[#1f2a37]">{education.institution}</p>
+                            <p className="mt-0.5 text-[#5b6675]">{education.period}</p>
+                            {education.location && <p className="text-[#5b6675]">{education.location}</p>}
+                            {education.gradeCgpa && <p className="mt-1 text-[#1f2a37]">CGPA: {education.gradeCgpa}{education.totalMarksScale ? ` / ${education.totalMarksScale}` : ''}</p>}
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </section>
-              )}
+                    </section>
+                  )}
+                </aside>
 
-              {/* TECHNICAL SKILLS */}
-              {data.skillCategories && data.skillCategories.length > 0 && (
-                <section className="resume-section mb-5">
-                  <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-widest border-b border-slate-300 pb-1 mb-2 font-mono">
-                    Technical Skills
-                  </h2>
-                  <div className="space-y-1.5 text-xs sm:text-sm">
-                    {data.skillCategories.map((cat, idx) => (
-                      <div key={idx} className="resume-item flex flex-wrap sm:flex-nowrap gap-1" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                        <span className="font-bold text-slate-950 min-w-[160px]">
-                          {cat.title}:
-                        </span>
-                        <span className="text-slate-800">
-                          {cat.skills.map((s) => s.name).join(', ')}
-                        </span>
+                <main className="px-[40px] py-[30px]">
+                  {data.personal.summary && (
+                    <section className="resume-section mb-7">
+                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Professional Summary</h2>
+                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <p className="text-[12px] leading-[1.55] text-[#1f2a37]">{data.personal.summary}</p>
+                    </section>
+                  )}
+
+                  {visibleProjects.length > 0 && (
+                    <section className="resume-section mb-7">
+                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Selected Projects</h2>
+                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <div className="space-y-5">
+                        {visibleProjects.map((project) => (
+                          <div key={project.id} className="resume-item">
+                            <div className="flex flex-wrap items-baseline gap-x-2">
+                              <h3 className="text-[12px] font-bold text-[#14263d]">{project.title}</h3>
+                              <span className="text-[11px] text-[#5b6675]">{project.category} · {project.technologies.slice(0, 4).join(', ')}</span>
+                            </div>
+                            <p className="mt-1 text-[11.5px] leading-[1.45] text-[#1f2a37]">{project.description}</p>
+                            {project.highlights?.length > 0 && (
+                              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] leading-[1.4] text-[#1f2a37]">
+                                {project.highlights.slice(0, 2).map((highlight, index) => <li key={index}>{highlight}</li>)}
+                              </ul>
+                            )}
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </section>
-              )}
+                    </section>
+                  )}
 
-              {/* WORK EXPERIENCE */}
-              {data.experience && data.experience.length > 0 && (
-                <section className="resume-section mb-5">
-                  <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-widest border-b border-slate-300 pb-1 mb-2 font-mono">
-                    Work Experience
-                  </h2>
-                  <div className="space-y-3">
-                    {data.experience.map((exp, idx) => (
-                      <div key={exp.id || idx} className="resume-item" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                        <div className="flex justify-between items-baseline font-bold text-slate-950 text-xs sm:text-sm">
-                          <span>{exp.role}</span>
-                          <span className="font-mono text-xs text-slate-600 font-semibold">{exp.period}</span>
-                        </div>
-                        <div className="flex justify-between items-baseline text-slate-700 text-xs italic mb-1.5">
-                          <span>{exp.company}</span>
-                          <span>{exp.location}</span>
-                        </div>
-                        <ul className="list-disc list-outside ml-4 space-y-1 text-xs text-slate-800">
-                          {exp.responsibilities.map((resp, rIdx) => (
-                            <li key={rIdx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>{resp}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* KEY PROJECTS */}
-              {data.projects && data.projects.length > 0 && (
-                <section className="resume-section mb-4">
-                  <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-widest border-b border-slate-300 pb-1 mb-2 font-mono">
-                    Core Technical Projects
-                  </h2>
-                  <div className="space-y-3">
-                    {data.projects.map((proj, idx) => (
-                      <div key={proj.id || idx} className="resume-item" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-                        <div className="flex justify-between items-baseline font-bold text-slate-950 text-xs sm:text-sm">
-                          <span className="flex items-center gap-1.5">
-                            {proj.title}
-                            <span className="font-normal text-xs text-slate-600 italic">
-                              ({proj.category})
-                            </span>
-                          </span>
-                          <span className="font-mono text-xs text-slate-600 font-semibold">{proj.year}</span>
-                        </div>
-                        <p className="text-xs text-slate-700 font-medium mb-1">
-                          <strong className="text-slate-900">Technologies:</strong> {proj.technologies.join(', ')}
-                        </p>
-                        <p className="text-xs text-slate-800 leading-relaxed mb-1">
-                          {proj.description}
-                        </p>
-                        {proj.highlights && proj.highlights.length > 0 && (
-                          <ul className="list-disc list-outside ml-4 space-y-0.5 text-xs text-slate-700">
-                            {proj.highlights.map((high, hIdx) => (
-                              <li key={hIdx} style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>{high}</li>
+                  {visibleExperience.length > 0 && (
+                    <section className="resume-section mb-7">
+                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Experience</h2>
+                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <div className="space-y-3">
+                        {visibleExperience.map((experience) => (
+                          <div key={experience.id} className="resume-item">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                              <h3 className="text-[12px] font-bold text-[#14263d]">{experience.role} · {experience.company}</h3>
+                              <span className="text-[11px] text-[#5b6675]">{experience.period}</span>
+                            </div>
+                            {experience.responsibilities.slice(0, 2).map((item, index) => (
+                              <p key={index} className="mt-1 text-[11px] leading-[1.4] text-[#1f2a37]">• {item}</p>
                             ))}
-                          </ul>
-                        )}
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </section>
-              )}
+                    </section>
+                  )}
 
+                  {visibleCertifications.length > 0 && (
+                    <section className="resume-section">
+                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Certifications & Achievements</h2>
+                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <ul className="space-y-2 text-[11.5px] leading-[1.4] text-[#1f2a37]">
+                        {visibleCertifications.map((certification) => (
+                          <li key={certification.id}>
+                            <span className="font-bold text-[#14263d]">{certification.title}</span>
+                            {certification.issuer ? ` — ${certification.issuer}` : ''}
+                            {certification.issueDate ? ` · ${certification.issueDate}` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                </main>
+              </div>
             </div>
           </div>
         </motion.div>
