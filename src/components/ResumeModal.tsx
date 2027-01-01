@@ -98,21 +98,6 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
     setSuggestedRoles([]);
   };
 
-  const resumeProjects = tailored
-    ? visibleProjects.filter((item) => tailored.selectedProjectIds.includes(item.id))
-      .concat((data.projects || []).filter((item) => item.isPublished !== false && tailored.selectedProjectIds.includes(item.id) && !visibleProjects.some((shown) => shown.id === item.id)))
-    : visibleProjects;
-  const resumeExperience = tailored
-    ? (data.experience || []).filter((item) => item.isVisible !== false && tailored.selectedExperienceIds.includes(item.id))
-    : visibleExperience;
-  const resumeEducation = tailored
-    ? (data.education || []).filter((item) => item.isVisible !== false && tailored.selectedEducationIds.includes(item.id))
-    : visibleEducation;
-  const resumeCertifications = tailored
-    ? (data.certifications || []).filter((item) => item.isVisible !== false && tailored.selectedCertificationIds.includes(item.id))
-    : visibleCertifications;
-  const tailoredSkills = tailored?.skills?.length ? tailored.skills : null;
-
   const visibleProjects = (data.projects || [])
     .filter((project) => project.isPublished !== false)
     .sort((a, b) => Number(b.featured) - Number(a.featured) || (a.displayOrder ?? 999) - (b.displayOrder ?? 999))
@@ -131,6 +116,21 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
   const githubUrl = (data.socialLinks || []).find((item) => /github/i.test(item.name))?.url;
   const linkedInUrl = (data.socialLinks || []).find((item) => /linkedin/i.test(item.name))?.url;
   const profileImage = data.personal.profilePhoto || data.personal.avatarImg || data.personal.avatarDigitalImg;
+
+  const resumeProjects = tailored
+    ? visibleProjects.filter((item) => tailored.selectedProjectIds.includes(item.id))
+      .concat((data.projects || []).filter((item) => item.isPublished !== false && tailored.selectedProjectIds.includes(item.id) && !visibleProjects.some((shown) => shown.id === item.id)))
+    : visibleProjects;
+  const resumeExperience = tailored
+    ? (data.experience || []).filter((item) => item.isVisible !== false && tailored.selectedExperienceIds.includes(item.id))
+    : visibleExperience;
+  const resumeEducation = tailored
+    ? (data.education || []).filter((item) => item.isVisible !== false && tailored.selectedEducationIds.includes(item.id))
+    : visibleEducation;
+  const resumeCertifications = tailored
+    ? (data.certifications || []).filter((item) => item.isVisible !== false && tailored.selectedCertificationIds.includes(item.id))
+    : visibleCertifications;
+  const tailoredSkills = tailored?.skills?.length ? tailored.skills : null;
 
   const handleDownloadPDF = async () => {
     if (!resumeRef.current) return;
@@ -240,7 +240,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
             <div
               ref={resumeRef}
               id="ats-resume-document"
-              className="mx-auto w-[794px] min-h-[1123px] overflow-hidden bg-white text-slate-900 shadow-xl"
+              className="mx-auto w-[794px] min-h-[1123px] bg-white text-slate-900 shadow-xl"
               style={{ width: '794px', minHeight: tailored?.suggestedLength === 'two-page' ? '2246px' : '1123px', fontFamily: "Arial, 'Plus Jakarta Sans', sans-serif", color: '#1f2a37' }}
             >
               {/* Template header: deep navy band */}
@@ -280,7 +280,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                     <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Technical Skills</h2>
                     <div className="my-3 h-px bg-[#c9d2de]" />
                     <div className="space-y-2">
-                      {(tailoredSkills ? [{ title: 'Relevant Skills', skills: tailoredSkills.map((name: string) => ({ name })) }] : (data.skillCategories || [])).map((category, index) => (
+                      {(tailoredSkills ? [{ id: 'tailored-skills', title: 'Relevant Skills', skills: tailoredSkills.map((name: string) => ({ name })) }] : (data.skillCategories || [])).map((category, index) => (
                         <div key={category.id || index} className="resume-item text-[12px] leading-[1.35]">
                           <p className="font-bold text-[#14263d]">{category.title}</p>
                           <p className="mt-0.5 text-[#1f2a37]"><span contentEditable={!!tailoredSkills} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, skills: (event.currentTarget.textContent || '').split(',').map((value) => value.trim()).filter(Boolean) }))}>{category.skills.map((skill) => skill.name).join(', ')}</span></p>
