@@ -78,7 +78,7 @@ interface PortfolioContextType {
   refreshInquiries: () => Promise<void>;
   markInquiryRead: (id: string) => Promise<void>;
   deleteInquiry: (id: string) => Promise<void>;
-  submitContact: (inquiry: { name: string; email: string; subject?: string; message: string }) => Promise<{ success: boolean; error?: string }>;
+  submitContact: (inquiry: { name: string; email: string; subject?: string; message: string }) => Promise<{ success: boolean; error?: string; notificationSent?: boolean }>;
   
   // Backup & Reset
   resetToDefaults: () => void;
