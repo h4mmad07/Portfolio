@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { usePortfolio } from '../../../context/PortfolioContext';
+import type { UploadProgress } from '../../../lib/supabase';
+import { UploadProgressPanel } from '../UploadProgressPanel';
 import { Certification } from '../../../types/portfolio';
 import { Plus, Edit2, Trash2, Check, X, Award, ExternalLink, Eye, EyeOff, Upload, Image as ImageIcon, FileText, Play as PlayIcon } from 'lucide-react';
 
@@ -15,6 +17,10 @@ export const CertificationsTab: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const [selectedBadgeFile, setSelectedBadgeFile] = useState<File | null>(null);
+  const [canRetryUpload, setCanRetryUpload] = useState(false);
+  const uploadControllerRef = useRef<AbortController | null>(null);
 
   const badgeInputRef = useRef<HTMLInputElement>(null);
 
@@ -32,26 +38,41 @@ export const CertificationsTab: React.FC = () => {
 
   const [skillsInput, setSkillsInput] = useState('');
 
-  const handleBadgeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const startBadgeUpload = async (file: File) => {
+    const controller = new AbortController();
+    uploadControllerRef.current = controller;
+    setSelectedBadgeFile(file);
     setIsUploading(true);
     setUploadError('');
-
+    setCanRetryUpload(false);
+    setUploadProgress({ loadedBytes: 0, totalBytes: file.size, percent: 0, speedBps: 0, etaSeconds: null });
     try {
-      const res = await uploadFile(file, 'portfolio-media', 'certification-badges');
+      const res = await uploadFile(file, 'portfolio-media', 'certification-badges', {
+        signal: controller.signal,
+        onProgress: setUploadProgress,
+      });
       if (res.url) {
         setForm((prev) => ({ ...prev, badgeUrl: res.url }));
       } else {
         setUploadError(res.error || 'Failed to upload badge.');
+        setCanRetryUpload(true);
       }
     } catch (err: any) {
       setUploadError(err.message || 'Upload error.');
+      setCanRetryUpload(!controller.signal.aborted);
     } finally {
+      if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
       setIsUploading(false);
     }
   };
+
+  const handleBadgeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) await startBadgeUpload(file);
+  };
+
+  const handleCancelUpload = () => uploadControllerRef.current?.abort();
 
   const handleRemoveBadge = () => {
     setForm((prev) => ({ ...prev, badgeUrl: '' }));
@@ -132,6 +153,14 @@ export const CertificationsTab: React.FC = () => {
           <span>{uploadError}</span>
         </div>
       )}
+      <UploadProgressPanel
+        progress={uploadProgress}
+        isUploading={isUploading}
+        canRetry={canRetryUpload}
+        onCancel={handleCancelUpload}
+        onRetry={() => selectedBadgeFile && void startBadgeUpload(selectedBadgeFile)}
+        label="Uploading certification media"
+      />
 
       {(isCreating || editingId) && (
         <form onSubmit={handleSave} className="p-5 sm:p-6 rounded-2xl bg-surface border border-white/15 space-y-4 shadow-xl">
