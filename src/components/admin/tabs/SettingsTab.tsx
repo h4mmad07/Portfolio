@@ -10,7 +10,8 @@ import {
   Sparkles,
   ToggleLeft,
   ToggleRight,
-  Database
+  Database,
+  Palette
 } from 'lucide-react';
 
 export const SettingsTab: React.FC = () => {
@@ -19,6 +20,10 @@ export const SettingsTab: React.FC = () => {
   const [saved, setSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const accentHexByPreset: Record<string, string> = { cyan: '#06b6d4', violet: '#8b5cf6', emerald: '#10b981', rose: '#f43f5e', amber: '#f59e0b' };
+  const customAccent = /^#[0-9a-f]{6}$/i.test(form.themeAccent || '') ? form.themeAccent : '';
+  const accentColor = customAccent || accentHexByPreset[form.themeAccent || 'cyan'] || '#06b6d4';
+  const selectedAccentPreset = customAccent ? 'custom' : (form.themeAccent || 'cyan');
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -101,6 +106,69 @@ export const SettingsTab: React.FC = () => {
         </div>
       </div>
 
+      {/* Theme Studio */}
+      <div className="p-6 rounded-3xl bg-surface border border-white/10 space-y-4">
+        <div className="flex items-center gap-2 text-cyan-400">
+          <Palette className="w-5 h-5" />
+          <h5 className="font-bold text-white text-base font-display">Theme Studio</h5>
+        </div>
+        <p className="text-xs text-muted font-mono">Change the live site's accent, typography and dark appearance. Save once to sync the theme across devices.</p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="space-y-2">
+            <label className="block text-[11px] font-mono text-slate-300">ACCENT COLOUR</label>
+            <select
+              value={selectedAccentPreset}
+              onChange={(event) => setForm({ ...form, themeAccent: event.target.value === 'custom' ? accentColor : event.target.value })}
+              className="w-full rounded-xl border border-white/10 bg-surface-light px-3 py-2.5 text-xs text-white outline-none focus:border-cyan-400"
+            >
+              <option value="cyan">Electric Cyan</option>
+              <option value="violet">Neon Violet</option>
+              <option value="emerald">Cyber Emerald</option>
+              <option value="rose">Laser Rose</option>
+              <option value="amber">Solar Amber</option>
+              <option value="custom">Custom colour</option>
+            </select>
+            <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-surface-light px-3 py-2">
+              <input
+                type="color"
+                aria-label="Custom accent colour"
+                value={accentColor}
+                onChange={(event) => setForm({ ...form, themeAccent: event.target.value })}
+                className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
+              />
+              <span className="font-mono text-[11px] text-slate-300">{accentColor.toUpperCase()}</span>
+              <span className="ml-auto h-5 w-5 rounded-full border border-white/20" style={{ backgroundColor: accentColor }} />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className="block text-[11px] font-mono text-slate-300">TYPOGRAPHY</label>
+            <select
+              value={form.themeFont || 'plus-jakarta'}
+              onChange={(event) => setForm({ ...form, themeFont: event.target.value as typeof form.themeFont })}
+              className="w-full rounded-xl border border-white/10 bg-surface-light px-3 py-2.5 text-xs text-white outline-none focus:border-cyan-400"
+            >
+              <option value="plus-jakarta">Plus Jakarta Sans</option>
+              <option value="inter">Inter</option>
+              <option value="space-grotesk">Space Grotesk</option>
+            </select>
+            <p className="text-[10px] text-muted">Changes headings and body text; code labels keep their monospace style.</p>
+          </div>
+          <div className="space-y-2">
+            <label className="block text-[11px] font-mono text-slate-300">DARK APPEARANCE</label>
+            <select
+              value={form.themeAppearance || 'midnight'}
+              onChange={(event) => setForm({ ...form, themeAppearance: event.target.value as typeof form.themeAppearance })}
+              className="w-full rounded-xl border border-white/10 bg-surface-light px-3 py-2.5 text-xs text-white outline-none focus:border-cyan-400"
+            >
+              <option value="midnight">Midnight Black</option>
+              <option value="charcoal">Soft Charcoal</option>
+              <option value="deep-navy">Deep Navy</option>
+            </select>
+            <p className="text-[10px] text-muted">Updates page, card and panel backgrounds without changing your content.</p>
+          </div>
+        </div>
+      </div>
+
       {/* Section Visibility Controls */}
       <div className="p-6 rounded-3xl bg-surface border border-white/10 space-y-4">
         <div className="flex items-center gap-2 text-cyan-400">
@@ -161,21 +229,7 @@ export const SettingsTab: React.FC = () => {
             />
           </div>
 
-          <div>
-            <label className="block text-[11px] font-mono text-slate-300 mb-1">THEME ACCENT</label>
-            <select
-              value={form.themeAccent || 'cyan'}
-              onChange={(e) => setForm({ ...form, themeAccent: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-surface-light border border-white/10 text-white text-xs font-mono focus:border-cyan-400 focus:outline-none"
-            >
-              <option value="cyan">Electric Cyan</option>
-              <option value="violet">Neon Violet</option>
-              <option value="emerald">Cyber Emerald</option>
-              <option value="rose">Laser Rose</option>
-              <option value="amber">Solar Amber</option>
-            </select>
-            <p className="mt-1 text-[10px] text-muted">Accent preset applies across buttons, highlights, borders and focus states after saving.</p>
-          </div>
+
 
           <div className="sm:col-span-2">
             <label className="block text-[11px] font-mono text-slate-300 mb-1">GLOBAL PAGE TITLE (BROWSER TAB)</label>
