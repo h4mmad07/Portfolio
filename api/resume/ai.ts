@@ -73,7 +73,7 @@ function cleanPortfolio(value: any): ResumePortfolio {
 }
 
 function extractJson(text: string): any {
-  const cleaned = text.trim().replace(/^\u0060\u0060\u0060(?:json)?\\s*/i, '').replace(/\\s*\u0060\u0060\u0060$/, '');
+  const cleaned = text.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/, '');
   return JSON.parse(cleaned);
 }
 
