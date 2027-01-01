@@ -27,7 +27,7 @@ export const AdminLogin: React.FC = () => {
     }
   }, [isAuthenticated, navigate]);
 
-  const [email, setEmail] = useState('mh9456605@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -201,7 +201,7 @@ export const AdminLogin: React.FC = () => {
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface-light border border-white/10 text-white text-xs font-mono focus:border-cyan-400 focus:outline-none transition-colors"
-                  placeholder="mh9456605@gmail.com"
+                  placeholder="admin@example.com"
                 />
                 <Mail className="w-4 h-4 text-muted absolute left-3.5 top-3" />
               </div>
