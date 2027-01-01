@@ -83,7 +83,7 @@ export const MediaTab: React.FC = () => {
         setTimeout(() => setResumeUploadSuccess(false), 3000);
       } else {
         setUploadError(res.error || 'Failed to upload resume PDF.');
-        setCanRetryUpload(!controller.signal.aborted);
+        setCanRetryUpload(true);
       }
     } catch (err: any) {
       setUploadError(err.message || 'Error uploading resume.');
