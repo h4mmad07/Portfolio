@@ -133,7 +133,7 @@ muhammad-hammad-portfolio/
 ## 🚀 Quick Start
 
 ### 1. Prerequisites
-Ensure you have **Node.js** (v18.0.0 or higher) and **npm** installed.
+Ensure you have **Node.js 22 or higher** and **npm** installed.
 
 ### 2. Clone Repository
 ```bash
@@ -153,13 +153,13 @@ VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key-here
 SUPABASE_URL=https://your-project-id.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=server-only-service-role-key
-OTP_HMAC_SECRET=generate-at-least-32-random-characters
+APP_BASE_URL=https://h4mmad07-portfolio.vercel.app
 RATE_LIMIT_HMAC_SECRET=generate-a-different-32-character-random-secret
 RESEND_API_KEY=server-only-resend-api-key
 RESEND_FROM_EMAIL=Portfolio <no-reply@your-verified-domain.example>
 GITHUB_WEBHOOK_SECRET=generate-at-least-32-random-characters
 ```
-Never use a `VITE_` prefix for server secrets. Configure server-only values in the hosting provider as well. Password recovery and contact submissions stay disabled until their required server values are set.
+Never use a `VITE_` prefix for server secrets. Configure server-only values in the hosting provider as well. Email password-reset links and contact notifications require a verified Resend sender plus the server-only environment variables. Set `APP_BASE_URL` to the canonical production origin.
 
 ### 5. Run Local Development Server
 ```bash
@@ -175,6 +175,12 @@ npm run build
 Output goes to `dist/`.
 
 ---
+
+## ✨ Modernization work
+
+The active modernization work is tracked on the separate [`modernization/phase-1` branch](https://github.com/h4mmad07/Portfolio/tree/modernization/phase-1) and its [draft pull request](https://github.com/h4mmad07/Portfolio/pull/1). It includes project search/sorting, SEO metadata, theme presets and custom accent color, responsive upload telemetry, email reset links, contact notifications, and a CV generated from the portfolio data using the supplied A4 two-column template.
+
+Do not merge or deploy this branch until the Supabase migration and live integration checks have been completed.
 
 ## 🔐 Admin Portal
 
@@ -201,11 +207,11 @@ Output goes to `dist/`.
 ## ☁️ Supabase Setup
 
 1. Run `supabase/schema.sql` in Supabase SQL Editor
-   - For an existing database, run `supabase/migrations/20261031_security_hardening.sql` instead to replace the permissive policies safely.
+   - For an existing database, first ensure `supabase/migrations/20261031_security_hardening.sql` has been applied, then run `supabase/migrations/20270101_portfolio_content_sync.sql` to add persistent skills, education and theme settings.
 2. Create admin user in Supabase Authentication → Users
 3. Confirm storage buckets `portfolio-media` and `portfolio-documents` exist
 4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to Vercel build variables
-5. Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OTP_HMAC_SECRET`, `RATE_LIMIT_HMAC_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `GITHUB_WEBHOOK_SECRET` as server-only variables
+5. Add `APP_BASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RATE_LIMIT_HMAC_SECRET`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `GITHUB_WEBHOOK_SECRET` as server-only variables
 
 ---
 
