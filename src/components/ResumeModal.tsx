@@ -388,7 +388,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
 
                   {resumeProjects.length > 0 && (
                     <section className="resume-section mb-7">
-                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Selected Projects</h2>
+                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Projects</h2>
                       <div className="my-3 h-px bg-[#c9d2de]" />
                       <div className="space-y-5">
                         {resumeProjects.map((project) => (
