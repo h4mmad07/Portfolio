@@ -88,8 +88,17 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode, target, portfolio: aiPortfolio }),
       });
-      const result = await response.json();
-      if (!response.ok || !result?.success) throw new Error(result?.error || 'AI request failed. Please try again.');
+      const responseText = await response.text();
+      let result: any;
+      try {
+        result = responseText ? JSON.parse(responseText) : null;
+      } catch {
+        const preview = responseText.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 180);
+        throw new Error(response.status >= 500
+          ? `Resume server error (HTTP ${response.status}). The server did not return a valid response. Please retry shortly.${preview ? ` Details: ${preview}` : ''}`
+          : `The resume service returned an invalid response (HTTP ${response.status}).`);
+      }
+      if (!response.ok || !result?.success) throw new Error(result?.error || `AI request failed (HTTP ${response.status}). Please try again.`);
       return result.data;
     } catch (error: any) {
       setAiError(error?.message || 'Could not connect to the AI service. Please try again.');
