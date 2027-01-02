@@ -15,7 +15,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   align = 'center',
 }) => {
   return (
-    <div className={`mb-12 md:mb-16 ${align === 'center' ? 'text-center mx-auto' : 'text-left'} max-w-3xl`}>
+    <div className={`redesign-section-header mb-12 md:mb-16 ${align === 'center' ? 'text-center mx-auto' : 'text-left'} max-w-3xl`}>
       <motion.div
         initial={{ opacity: 0, y: 15 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -32,7 +32,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay: 0.1 }}
-        className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white font-display"
+        className="redesign-section-title text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white font-display"
       >
         {title}
       </motion.h2>
@@ -43,7 +43,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="mt-4 text-base sm:text-lg text-slate-400 leading-relaxed font-sans"
+          className="redesign-section-subtitle mt-4 text-base sm:text-lg text-slate-400 leading-relaxed font-sans"
         >
           {subtitle}
         </motion.p>
