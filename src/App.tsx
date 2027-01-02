@@ -55,7 +55,7 @@ export const PublicPortfolio: React.FC = () => {
   }, [data.settings?.siteTitle, data.settings?.metaDescription, data.personal.fullName, data.personal.summary]);
 
   return (
-    <div className="relative min-h-screen bg-background text-slate-100 flex flex-col justify-between selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div className="portfolio-redesign relative min-h-screen bg-background text-slate-100 flex flex-col justify-between selection:bg-cyan-500/30 selection:text-cyan-200">
       <CustomCursor />
       <ParticleBackground />
       <Navbar onOpenResume={() => setIsResumeOpen(true)} />
