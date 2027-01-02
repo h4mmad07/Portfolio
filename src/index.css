@@ -244,3 +244,57 @@ html[data-theme-font="space-grotesk"] {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Premium hero + floating navigation — first visible redesign pass. */
+.portfolio-redesign .redesign-hero {
+  min-height: min(920px, 100svh);
+  background: radial-gradient(ellipse at 78% 48%, rgba(66,201,245,.09), transparent 34%), radial-gradient(ellipse at 92% 18%, rgba(119,114,255,.11), transparent 28%);
+}
+.portfolio-redesign .redesign-hero-title {
+  max-width: 12ch;
+  font-size: clamp(3.1rem, 6.4vw, 6.3rem);
+  letter-spacing: -.065em;
+  text-wrap: balance;
+}
+.portfolio-redesign .redesign-hero-tagline {
+  max-width: 42rem;
+  color: #b5c2d4;
+  font-size: clamp(1rem, 1.35vw, 1.18rem);
+}
+.portfolio-redesign .redesign-visual-frame {
+  border-color: rgba(140, 220, 255, .2);
+  background: linear-gradient(145deg, rgba(66,201,245,.12), rgba(16,23,37,.55) 48%, rgba(119,114,255,.12));
+  box-shadow: 0 30px 100px rgba(0,0,0,.42), 0 0 70px rgba(66,201,245,.09);
+}
+.portfolio-redesign .redesign-navbar {
+  padding: 1rem 0;
+  background: linear-gradient(to bottom, rgba(8,11,18,.88), rgba(8,11,18,0));
+}
+.portfolio-redesign .redesign-navbar > .redesign-nav-shell {
+  min-height: 4.25rem;
+  padding: .65rem 1rem;
+  border: 1px solid rgba(148,163,184,.13);
+  border-radius: 1.35rem;
+  background: rgba(13,19,31,.72);
+  box-shadow: 0 18px 55px rgba(0,0,0,.24);
+  backdrop-filter: blur(22px);
+}
+.portfolio-redesign .redesign-navbar.py-3\.5 > .redesign-nav-shell {
+  border-color: rgba(66,201,245,.2);
+  background: rgba(10,16,27,.9);
+}
+.portfolio-redesign .redesign-nav-links {
+  background: rgba(255,255,255,.035);
+  border-color: rgba(148,163,184,.12);
+}
+@media (max-width: 1023px) {
+  .portfolio-redesign .redesign-navbar { padding: .55rem 0; }
+  .portfolio-redesign .redesign-navbar > .redesign-nav-shell { margin-left: .75rem; margin-right: .75rem; }
+  .portfolio-redesign .redesign-hero { min-height: auto; padding-top: 8.5rem; }
+  .portfolio-redesign .redesign-hero-visual { height: min(470px, 105vw); }
+}
+@media (max-width: 640px) {
+  .portfolio-redesign .redesign-hero-title { font-size: clamp(2.8rem, 13vw, 4.5rem); }
+  .portfolio-redesign .redesign-hero-visual { height: 360px; }
+}
