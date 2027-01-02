@@ -235,7 +235,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
           initial={{ opacity: 0, scale: 0.97, y: 18 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.97, y: 18 }}
-          className="resume-modal-container relative z-10 my-auto flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-2xl"
+          className="resume-modal-container relative z-10 my-auto flex max-h-[96vh] w-full max-w-[1440px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-2xl"
         >
           <div className="resume-modal-header flex items-center justify-between gap-3 border-b border-white/10 bg-surface-light/80 px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
@@ -266,8 +266,9 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
             </div>
           </div>
 
-          <div className="print:hidden border-b border-white/10 bg-slate-900/80 p-4 sm:px-6">
-            <div className="mx-auto max-w-4xl">
+          <div className="resume-modal-workspace grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[320px_minmax(0,1fr)]">
+          <aside className="print:hidden min-h-0 overflow-y-auto border-b border-white/10 bg-slate-900/95 p-4 sm:p-5 lg:border-b-0 lg:border-r">
+            <div className="w-full">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h4 className="text-sm font-bold text-white">{tailored ? 'AI-tailored CV' : 'Your Standard CV'}</h4>
@@ -295,9 +296,9 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               </div>}
               {tailored && <p className="mt-3 text-xs text-emerald-300">Tailored for: {targetRole} · Suggested length: {tailored.suggestedLength === 'two-page' ? '2 pages' : '1 page'}. Edit the preview before downloading.</p>}
             </div>
-          </div>
+          </aside>
 
-          <div className="overflow-auto bg-slate-900/70 p-3 sm:p-6 print:bg-white print:p-0">
+          <div className="min-h-0 min-w-0 overflow-auto bg-slate-900/70 p-3 sm:p-6 print:overflow-visible print:bg-white print:p-0">
             <div
               ref={resumeRef}
               id="ats-resume-document"
@@ -456,6 +457,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                 </main>
               </div>
             </div>
+          </div>
           </div>
         </motion.div>
       </div>
