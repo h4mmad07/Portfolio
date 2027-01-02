@@ -10,6 +10,7 @@ import { About } from './components/About';
 import { WhatIDo } from './components/WhatIDo';
 import { TechStack } from './components/TechStack';
 import { Projects } from './components/Projects';
+import { BlenderWorks } from './components/BlenderWorks';
 import { Certifications } from './components/Certifications';
 import { Experience } from './components/Experience';
 import { Contact } from './components/Contact';
@@ -66,6 +67,7 @@ export const PublicPortfolio: React.FC = () => {
         <WhatIDo />
         <TechStack />
         <Projects />
+        <BlenderWorks />
         <Certifications />
         <Experience />
         <Contact />
