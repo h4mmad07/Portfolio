@@ -147,7 +147,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
   const visibleProjects = (data.projects || [])
     .filter((project) => project.isPublished !== false)
     .sort((a, b) => Number(b.featured) - Number(a.featured) || (a.displayOrder ?? 999) - (b.displayOrder ?? 999))
-    .slice(0, 2);
+;
   const visibleExperience = (data.experience || [])
     .filter((item) => item.isVisible !== false)
     .slice(0, 1);
