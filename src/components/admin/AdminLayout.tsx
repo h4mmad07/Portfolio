@@ -4,7 +4,8 @@ import { motion } from 'framer-motion';
 import { 
   LayoutDashboard,
   User, 
-  FolderKanban, 
+  FolderKanban,
+  Box, 
   Award, 
   Cpu, 
   Sparkles, 
@@ -27,6 +28,7 @@ import { usePortfolio } from '../../context/PortfolioContext';
 import { OverviewTab } from './tabs/OverviewTab';
 import { ProfileTab } from './tabs/ProfileTab';
 import { ProjectsTab } from './tabs/ProjectsTab';
+import { BlenderWorksTab } from './tabs/BlenderWorksTab';
 import { CertificationsTab } from './tabs/CertificationsTab';
 import { SkillsTab } from './tabs/SkillsTab';
 import { ServicesTab } from './tabs/ServicesTab';
@@ -41,7 +43,7 @@ export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'profile' | 'projects' | 'certifications' | 'skills' | 'services' | 'experience' | 'media' | 'inquiries' | 'settings' | 'security'
+    'overview' | 'profile' | 'projects' | 'blender' | 'certifications' | 'skills' | 'services' | 'experience' | 'media' | 'inquiries' | 'settings' | 'security'
   >('overview');
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -58,6 +60,7 @@ export const AdminLayout: React.FC = () => {
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'profile', label: 'Profile & Bio', icon: <User className="w-4 h-4" /> },
     { id: 'projects', label: 'Projects CMS', icon: <FolderKanban className="w-4 h-4" /> },
+    { id: 'blender', label: 'Blender Works', icon: <Box className="w-4 h-4" /> },
     { id: 'certifications', label: 'Certifications', icon: <Award className="w-4 h-4" /> },
     { id: 'skills', label: 'Skills & Marquee', icon: <Cpu className="w-4 h-4" /> },
     { id: 'services', label: 'Services', icon: <Sparkles className="w-4 h-4" /> },
@@ -205,6 +208,7 @@ export const AdminLayout: React.FC = () => {
             {activeTab === 'overview' && <OverviewTab onSelectTab={(t) => setActiveTab(t as any)} />}
             {activeTab === 'profile' && <ProfileTab />}
             {activeTab === 'projects' && <ProjectsTab />}
+            {activeTab === 'blender' && <BlenderWorksTab />}
             {activeTab === 'certifications' && <CertificationsTab />}
             {activeTab === 'skills' && <SkillsTab />}
             {activeTab === 'services' && <ServicesTab />}
