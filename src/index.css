@@ -298,3 +298,60 @@ html[data-theme-font="space-grotesk"] {
   .portfolio-redesign .redesign-hero-title { font-size: clamp(2.8rem, 13vw, 4.5rem); }
   .portfolio-redesign .redesign-hero-visual { height: 360px; }
 }
+
+
+/* Unified visual system across every existing public section. */
+.portfolio-redesign main > section:not(#hero) {
+  padding-top: clamp(5rem, 9vw, 7.5rem);
+  padding-bottom: clamp(5rem, 9vw, 7.5rem);
+  border-top: 1px solid rgba(148,163,184,.09);
+  background-color: transparent;
+  background-image: radial-gradient(ellipse at 8% 12%, rgba(66,201,245,.045), transparent 34%);
+}
+.portfolio-redesign main > section:nth-of-type(even):not(#hero) { background-color: rgba(16,23,37,.34); }
+.portfolio-redesign .redesign-section-header { max-width: 52rem; margin-bottom: clamp(2.75rem, 5vw, 4.5rem); }
+.portfolio-redesign .redesign-section-header h2 { letter-spacing: -.045em; line-height: 1.08; text-wrap: balance; }
+.portfolio-redesign .redesign-section-header p { max-width: 44rem; margin-left: auto; margin-right: auto; color: #9eacc0; }
+.portfolio-redesign .redesign-section-header > div:first-child { background: rgba(66,201,245,.075); border-color: rgba(66,201,245,.23); box-shadow: 0 0 28px rgba(66,201,245,.07); }
+.portfolio-redesign #about .rounded-3xl,
+.portfolio-redesign #services .rounded-3xl,
+.portfolio-redesign #skills .rounded-2xl,
+.portfolio-redesign #projects .rounded-3xl,
+.portfolio-redesign #certifications .rounded-3xl,
+.portfolio-redesign #experience .rounded-3xl,
+.portfolio-redesign #contact .rounded-3xl {
+  border-color: rgba(148,163,184,.14);
+  background-color: rgba(16,23,37,.72);
+  box-shadow: 0 22px 65px rgba(0,0,0,.2);
+  backdrop-filter: blur(16px);
+}
+.portfolio-redesign #services .group:hover,
+.portfolio-redesign #projects .group:hover,
+.portfolio-redesign #certifications .group:hover { border-color: rgba(66,201,245,.42); box-shadow: 0 28px 75px rgba(0,0,0,.3), 0 0 34px rgba(66,201,245,.07); }
+.portfolio-redesign #skills button,
+.portfolio-redesign #projects button,
+.portfolio-redesign #contact button { transition: border-color .25s ease, background-color .25s ease, color .25s ease, transform .25s ease; }
+.portfolio-redesign #skills button:focus-visible,
+.portfolio-redesign #projects button:focus-visible,
+.portfolio-redesign #contact button:focus-visible,
+.portfolio-redesign a:focus-visible,
+.portfolio-redesign button:focus-visible { outline: 2px solid var(--redesign-accent); outline-offset: 3px; }
+.portfolio-redesign #projects input,
+.portfolio-redesign #projects select,
+.portfolio-redesign #contact input,
+.portfolio-redesign #contact textarea { background-color: rgba(8,13,23,.8); border-color: rgba(148,163,184,.2); }
+.portfolio-redesign #projects input:focus,
+.portfolio-redesign #projects select:focus,
+.portfolio-redesign #contact input:focus,
+.portfolio-redesign #contact textarea:focus { border-color: rgba(66,201,245,.65); box-shadow: 0 0 0 3px rgba(66,201,245,.09); }
+.portfolio-redesign #experience .max-w-4xl > div { border-color: rgba(148,163,184,.16); background: linear-gradient(135deg, rgba(20,31,49,.9), rgba(12,18,30,.82)); }
+.portfolio-redesign footer { background: #080d16; border-color: rgba(148,163,184,.14); }
+.portfolio-redesign footer a,
+.portfolio-redesign footer button { transition: color .2s ease, transform .2s ease; }
+.portfolio-redesign footer a:hover,
+.portfolio-redesign footer button:hover { transform: translateY(-1px); }
+@media (max-width: 640px) {
+  .portfolio-redesign main > section:not(#hero) { padding-top: 4.5rem; padding-bottom: 4.5rem; }
+  .portfolio-redesign .redesign-section-header h2 { font-size: clamp(2rem, 9vw, 2.8rem); }
+}
+@media (prefers-reduced-motion: reduce) { .portfolio-redesign * { scroll-behavior: auto !important; } }
