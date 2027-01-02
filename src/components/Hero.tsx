@@ -23,7 +23,8 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
   if (!data.settings?.sectionsVisibility?.hero) return null;
 
   return (
-    <section id="hero" className="relative min-h-screen pt-28 pb-16 lg:pt-36 lg:pb-24 flex items-center justify-center overflow-hidden">
+    <section id="hero" className="redesign-hero relative min-h-screen pt-28 pb-16 lg:pt-36 lg:pb-24 flex items-center justify-center overflow-hidden">
+      <div className="redesign-grid absolute inset-0 pointer-events-none" aria-hidden="true" />
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[550px] bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-10 right-10 w-[400px] h-[400px] bg-purple-500/10 rounded-full blur-[140px] pointer-events-none" />
 
@@ -34,9 +35,10 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7 }}
-            className="lg:col-span-7 flex flex-col items-start"
+            className="redesign-hero-copy lg:col-span-7 flex flex-col items-start"
           >
             {/* Status Pill */}
+            <p className="redesign-eyebrow mb-4">Creative developer <span className="text-slate-500">/</span> 3D & interactive experiences</p>
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-light border border-white/10 mb-6 shadow-inner">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -70,12 +72,12 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
             </div>
 
             {/* Headline */}
-            <h1 className="text-4xl sm:text-6xl xl:text-7xl font-extrabold tracking-tight font-display leading-[1.1] text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400">
+            <h1 className="redesign-hero-title text-4xl sm:text-6xl xl:text-7xl font-extrabold tracking-tight font-display leading-[1.02] redesign-gradient-text">
               {data.personal.title}
             </h1>
 
             {/* Sub-headline */}
-            <p className="mt-6 text-base sm:text-lg text-slate-300 max-w-2xl font-sans leading-relaxed">
+            <p className="redesign-hero-tagline mt-6 text-base sm:text-lg text-slate-300 max-w-2xl font-sans leading-relaxed">
               {data.personal.tagline}
             </p>
 
@@ -135,9 +137,9 @@ export const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.9, delay: 0.2 }}
-            className="lg:col-span-5 h-[420px] sm:h-[480px] lg:h-[520px] w-full relative flex items-center justify-center"
+            className="redesign-hero-visual lg:col-span-5 h-[420px] sm:h-[480px] lg:h-[520px] w-full relative flex items-center justify-center"
           >
-            <div className="absolute inset-0 rounded-3xl bg-gradient-to-tr from-cyan-500/15 via-transparent to-purple-500/15 border border-white/10 backdrop-blur-sm overflow-hidden shadow-2xl">
+            <div className="redesign-visual-frame absolute inset-0 rounded-3xl bg-gradient-to-tr from-cyan-500/15 via-transparent to-purple-500/15 border border-white/10 backdrop-blur-sm overflow-hidden shadow-2xl">
               <Suspense fallback={<div className="w-full h-full" aria-hidden="true" />}>
                 <Hero3DCanvas />
               </Suspense>
