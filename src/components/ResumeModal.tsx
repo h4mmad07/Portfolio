@@ -200,7 +200,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
           windowWidth: 794,
         },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' as const },
-        pagebreak: { mode: ['css', 'legacy'], avoid: ['.resume-section', '.resume-item'] },
+        pagebreak: { mode: ['css', 'legacy'] },
       };
       await html2pdf().set(opt).from(element).save();
       setDownloadSuccess(true);
@@ -292,13 +292,13 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
             <div
               ref={resumeRef}
               id="ats-resume-document"
-              className="mx-auto w-[794px] min-h-[1123px] bg-white text-slate-900 shadow-xl"
-              style={{ width: '794px', minHeight: '1123px', fontFamily: "Arial, 'Plus Jakarta Sans', sans-serif", color: '#1f2a37' }}
+              className="resume-template mx-auto w-[794px] min-h-[1123px] bg-white text-slate-900 shadow-xl"
+              style={{ width: '794px', minHeight: '1123px', fontFamily: "'Plus Jakarta Sans', Arial, sans-serif", color: '#263548' }}
             >
               {/* Template header: deep navy band */}
-              <header className="flex min-h-[218px] items-center justify-between gap-8 bg-[#14263d] px-[42px] py-[30px] text-white">
+              <header className="resume-template-header flex min-h-[236px] items-center justify-between gap-8 bg-[#14263d] px-[42px] py-[30px] text-white">
                 <div className="min-w-0 flex-1 max-w-[510px]">
-                  <h1 className="break-words text-[38px] font-bold leading-[1.12] tracking-[-1px]">{data.personal.fullName}</h1>
+                  <h1 className="break-words text-[36px] font-bold leading-[1.1] tracking-[-1.1px]">{data.personal.fullName}</h1>
                   <p className="mt-2 text-[17px] leading-6 text-[#c9d6e6]"><span contentEditable={!!tailored} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, headline: event.currentTarget.textContent || '' }))}>{tailored?.headline || data.personal.title || 'Computer Science'}</span></p>
                   <div className="mt-6 flex flex-wrap gap-x-3 gap-y-1 text-[12px] leading-5 text-white">
                     {data.personal.phone && <span>{data.personal.phone}</span>}
@@ -310,7 +310,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                     {githubUrl && <a className="underline decoration-white/50 underline-offset-2 hover:text-cyan-200" href={githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>}
                   </div>
                 </div>
-                <div className="relative flex h-[142px] w-[142px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#2a4363] p-[7px]">
+                <div className="resume-template-photo relative flex h-[142px] w-[142px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#8fa8c4] p-[5px]">
                   <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#e4eaf2]">
                     <span className="absolute inset-0 flex items-center justify-center text-[42px] font-bold tracking-tight text-[#14263d]">
                       {(data.personal.firstName || data.personal.fullName || 'MH').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
@@ -329,8 +329,8 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               </header>
 
               {/* Template body: light sidebar + white content column */}
-              <div className="grid min-h-[887px] grid-cols-[232px_562px]">
-                <aside className="bg-[#f1f4f8] px-[26px] py-[30px]">
+              <div className="resume-template-body grid min-h-[887px] grid-cols-[250px_544px]">
+                <aside className="resume-template-sidebar bg-[#f1f4f8] px-[30px] py-[30px]">
                   <section className="resume-section mb-8">
                     <h2 className="text-[12px] font-bold uppercase tracking-[1.15px] text-[#14263d]">Technical Skills</h2>
                     <div className="my-2.5 h-px bg-[#c9d2de]" />
@@ -377,7 +377,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                   )}
                 </aside>
 
-                <main className="px-[34px] py-[30px]">
+                <main className="resume-template-main px-[40px] py-[30px]">
                   {(tailored?.summary || data.personal.summary) && (
                     <section className="resume-section mb-7">
                       <h2 className="text-[12px] font-bold uppercase tracking-[1.15px] text-[#14263d]">Professional Summary</h2>
