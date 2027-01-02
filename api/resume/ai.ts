@@ -206,7 +206,7 @@ async function handleResumeRequest(req: any, res: any) {
           signal: controller.signal,
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: mode === 'suggest' ? 512 : 2048 },
+            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: mode === 'suggest' ? 768 : 4096 },
           }),
         });
         const responseText = await response.text();
@@ -227,9 +227,25 @@ async function handleResumeRequest(req: any, res: any) {
         }
         break;
       }
-      const generatedText = result?.candidates?.[0]?.content?.parts?.map((part: any) => part.text || '').join('');
-      if (!generatedText) return res.status(502).json({ error: 'Gemini returned an empty response. Please try again.' });
-      const output = extractJson(generatedText);
+      const candidate = result?.candidates?.[0];
+      const generatedText = candidate?.content?.parts?.map((part: any) => part.text || '').join('').trim();
+      if (!generatedText) {
+        lastProviderError = {
+          status: 502,
+          reason: candidate?.finishReason || result?.promptFeedback?.blockReason || 'EMPTY_CANDIDATE',
+          message: cleanText(result?.promptFeedback?.blockReasonMessage || 'Gemini returned no text content.', 300),
+        };
+        console.error('Gemini resume empty candidate:', model, JSON.stringify({ finishReason: candidate?.finishReason, promptFeedback: result?.promptFeedback }));
+        continue;
+      }
+      let output: any;
+      try {
+        output = extractJson(generatedText);
+      } catch (parseError) {
+        lastProviderError = { status: 502, reason: 'INVALID_MODEL_JSON', message: 'Gemini returned incomplete or invalid JSON.' };
+        console.error('Gemini resume JSON parse failed:', model, generatedText.slice(0, 500));
+        continue;
+      }
       const cache = (body as any).__resumeCache;
       if (mode === 'generate' && cache) {
         await saveCachedResume({
