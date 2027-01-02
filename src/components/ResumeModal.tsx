@@ -234,8 +234,8 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                 <FileText className="h-5 w-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-bold text-white sm:text-base">CV Preview — Canva Template Layout</h3>
-                <p className="hidden text-[11px] text-slate-400 sm:block">A4, two-column design populated from your live portfolio profile.</p>
+                <h3 className="truncate text-sm font-bold text-white sm:text-base">CV Preview — Professional A4 Layout</h3>
+                <p className="hidden text-[11px] text-slate-400 sm:block">Clean, structured A4 layout populated from your live portfolio profile.</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -296,9 +296,9 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               style={{ width: '794px', minHeight: '1123px', fontFamily: "Arial, 'Plus Jakarta Sans', sans-serif", color: '#1f2a37' }}
             >
               {/* Template header: deep navy band */}
-              <header className="relative h-[236px] bg-[#14263d] px-[40px] pt-[40px] text-white">
-                <div className="max-w-[540px] pr-[8px]">
-                  <h1 className="text-[42px] font-bold leading-[1.12] tracking-[-1.2px]">{data.personal.fullName}</h1>
+              <header className="flex min-h-[218px] items-center justify-between gap-8 bg-[#14263d] px-[42px] py-[30px] text-white">
+                <div className="min-w-0 flex-1 max-w-[510px]">
+                  <h1 className="break-words text-[38px] font-bold leading-[1.12] tracking-[-1px]">{data.personal.fullName}</h1>
                   <p className="mt-2 text-[17px] leading-6 text-[#c9d6e6]"><span contentEditable={!!tailored} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, headline: event.currentTarget.textContent || '' }))}>{tailored?.headline || data.personal.title || 'Computer Science'}</span></p>
                   <div className="mt-6 flex flex-wrap gap-x-3 gap-y-1 text-[12px] leading-5 text-white">
                     {data.personal.phone && <span>{data.personal.phone}</span>}
@@ -310,7 +310,7 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                     {githubUrl && <a className="underline decoration-white/50 underline-offset-2 hover:text-cyan-200" href={githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>}
                   </div>
                 </div>
-                <div className="absolute right-[30px] top-[32px] flex h-[172px] w-[172px] items-center justify-center overflow-hidden rounded-full bg-[#2a4363] p-[8px]">
+                <div className="relative flex h-[142px] w-[142px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#2a4363] p-[7px]">
                   <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#e4eaf2]">
                     <span className="absolute inset-0 flex items-center justify-center text-[42px] font-bold tracking-tight text-[#14263d]">
                       {(data.personal.firstName || data.personal.fullName || 'MH').split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
@@ -329,11 +329,11 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
               </header>
 
               {/* Template body: light sidebar + white content column */}
-              <div className="grid min-h-[887px] grid-cols-[250px_544px]">
-                <aside className="bg-[#f1f4f8] px-[30px] py-[30px]">
+              <div className="grid min-h-[887px] grid-cols-[232px_562px]">
+                <aside className="bg-[#f1f4f8] px-[26px] py-[30px]">
                   <section className="resume-section mb-8">
-                    <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Technical Skills</h2>
-                    <div className="my-3 h-px bg-[#c9d2de]" />
+                    <h2 className="text-[12px] font-bold uppercase tracking-[1.15px] text-[#14263d]">Technical Skills</h2>
+                    <div className="my-2.5 h-px bg-[#c9d2de]" />
                     <div className="space-y-2">
                       {(tailoredSkills !== null ? [{ id: 'tailored-skills', title: 'Relevant Skills', skills: tailoredSkills.map((name: string) => ({ name })) }] : (data.skillCategories || [])).map((category, index) => (
                         <div key={category.id || index} className="resume-item text-[12px] leading-[1.35]">
@@ -346,8 +346,8 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
 
                   {visibleServices.length > 0 && (
                     <section className="resume-section mb-8">
-                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Focus Areas</h2>
-                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <h2 className="text-[12px] font-bold uppercase tracking-[1.15px] text-[#14263d]">Focus Areas</h2>
+                      <div className="my-2.5 h-px bg-[#c9d2de]" />
                       <ul className="list-disc space-y-1 pl-4 text-[12px] leading-[1.4] text-[#1f2a37]">
                         {visibleServices.map((service) => <li key={service.id}>{service.title}</li>)}
                       </ul>
@@ -356,8 +356,8 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
 
                   {resumeEducation.length > 0 && (
                     <section className="resume-section">
-                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Education</h2>
-                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <h2 className="text-[12px] font-bold uppercase tracking-[1.15px] text-[#14263d]">Education</h2>
+                      <div className="my-2.5 h-px bg-[#c9d2de]" />
                       <div className="space-y-4">
                         {resumeEducation.map((education, index) => (
                           <div key={education.id || index} className="resume-item text-[12px] leading-[1.4]">
@@ -377,20 +377,20 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
                   )}
                 </aside>
 
-                <main className="px-[40px] py-[30px]">
+                <main className="px-[34px] py-[30px]">
                   {(tailored?.summary || data.personal.summary) && (
                     <section className="resume-section mb-7">
-                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Professional Summary</h2>
-                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <h2 className="text-[12px] font-bold uppercase tracking-[1.15px] text-[#14263d]">Professional Summary</h2>
+                      <div className="my-2.5 h-px bg-[#c9d2de]" />
                       <p className="text-[12px] leading-[1.55] text-[#1f2a37]"><span contentEditable={!!tailored} suppressContentEditableWarning onBlur={(event) => tailored && setTailored((prev: any) => ({ ...prev, summary: event.currentTarget.textContent || '' }))}>{tailored?.summary || data.personal.summary}</span></p>
                     </section>
                   )}
 
                   {resumeProjects.length > 0 && (
                     <section className="resume-section mb-7">
-                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Projects</h2>
-                      <div className="my-3 h-px bg-[#c9d2de]" />
-                      <div className="space-y-5">
+                      <h2 className="text-[12px] font-bold uppercase tracking-[1.15px] text-[#14263d]">Projects</h2>
+                      <div className="my-2.5 h-px bg-[#c9d2de]" />
+                      <div className="space-y-4">
                         {resumeProjects.map((project) => (
                           <div key={project.id} className="resume-item">
                             <div className="flex flex-wrap items-baseline gap-x-2">
@@ -411,8 +411,8 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
 
                   {resumeExperience.length > 0 && (
                     <section className="resume-section mb-7">
-                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Experience</h2>
-                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <h2 className="text-[12px] font-bold uppercase tracking-[1.15px] text-[#14263d]">Experience</h2>
+                      <div className="my-2.5 h-px bg-[#c9d2de]" />
                       <div className="space-y-3">
                         {resumeExperience.map((experience) => (
                           <div key={experience.id} className="resume-item">
@@ -431,8 +431,8 @@ export const ResumeModal: React.FC<ResumeModalProps> = ({ isOpen, onClose }) => 
 
                   {resumeCertifications.length > 0 && (
                     <section className="resume-section">
-                      <h2 className="text-[13px] font-bold tracking-[1px] text-[#14263d]">Certifications & Achievements</h2>
-                      <div className="my-3 h-px bg-[#c9d2de]" />
+                      <h2 className="text-[12px] font-bold uppercase tracking-[1.15px] text-[#14263d]">Certifications & Achievements</h2>
+                      <div className="my-2.5 h-px bg-[#c9d2de]" />
                       <ul className="space-y-2 text-[11.5px] leading-[1.4] text-[#1f2a37]">
                         {resumeCertifications.map((certification) => (
                           <li key={certification.id}>
