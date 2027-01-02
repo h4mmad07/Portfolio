@@ -80,7 +80,7 @@ function cleanPortfolio(value: any): ResumePortfolio {
 const RESUME_CACHE_VERSION = 'v1';
 
 function getResumeCacheConfig() {
-  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\\/+$/, '');
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   return url.startsWith('https://') && serviceKey ? { url, serviceKey } : null;
 }
@@ -152,8 +152,8 @@ async function handleResumeRequest(req: any, res: any) {
 
   if (mode === 'generate') {
     const portfolioHash = createHash('sha256').update(JSON.stringify(portfolio)).digest('hex');
-    const roleKey = target.toLowerCase().replace(/\\s+/g, ' ').trim();
-    const cacheKey = createHash('sha256').update(`${RESUME_CACHE_VERSION}\\n${portfolioHash}\\n${roleKey}`).digest('hex');
+    const roleKey = target.toLowerCase().replace(/\s+/g, ' ').trim();
+    const cacheKey = createHash('sha256').update(`${RESUME_CACHE_VERSION}\n${portfolioHash}\n${roleKey}`).digest('hex');
     const cached = await readCachedResume(cacheKey);
     if (cached) return res.status(200).json({ success: true, data: cached.result, model: cached.model, cached: true });
     (body as any).__resumeCache = { cacheKey, portfolioHash, roleKey };
