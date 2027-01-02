@@ -181,3 +181,66 @@ html[data-theme-font="space-grotesk"] {
   --portfolio-font-sans: 'Space Grotesk';
   --portfolio-font-display: 'Space Grotesk';
 }
+
+
+/* Portfolio redesign foundation — scoped to the public experience. */
+.portfolio-redesign {
+  --redesign-bg: #080b12;
+  --redesign-surface: #101725;
+  --redesign-elevated: #172235;
+  --redesign-accent: #42c9f5;
+  --redesign-violet: #7772ff;
+  --redesign-text: #f5f7ff;
+  --redesign-muted: #9aa8bb;
+  background: var(--redesign-bg);
+  color: var(--redesign-text);
+  isolation: isolate;
+}
+
+.portfolio-redesign .redesign-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, .045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
+}
+
+.portfolio-redesign .redesign-eyebrow {
+  color: var(--redesign-accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.portfolio-redesign .redesign-gradient-text {
+  background: linear-gradient(105deg, #f5f7ff 5%, #8ce7ff 48%, #9992ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.portfolio-redesign .redesign-glass {
+  background: rgba(16, 23, 37, .72);
+  border: 1px solid rgba(148, 163, 184, .14);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .24);
+  backdrop-filter: blur(18px);
+}
+
+.portfolio-redesign .redesign-glow {
+  box-shadow: 0 0 36px rgba(66, 201, 245, .13), 0 0 90px rgba(119, 114, 255, .08);
+}
+
+.portfolio-redesign .redesign-section {
+  position: relative;
+  border-top: 1px solid rgba(148, 163, 184, .09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-redesign *,
+  .portfolio-redesign *::before,
+  .portfolio-redesign *::after {
+    scroll-behavior: auto !important;
+  }
+}
