@@ -47,13 +47,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenResume }) => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+      className={`redesign-navbar fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
         isScrolled
           ? 'py-3.5 bg-surface/85 backdrop-blur-md border-b border-white/10 shadow-[0_10px_30px_rgba(0,0,0,0.5)]'
           : 'py-5 bg-transparent'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+      <div className="redesign-nav-shell max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         
         {/* Brand Logo (Double click to open Admin Panel) */}
         <div
@@ -78,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenResume }) => {
         </div>
 
         {/* Desktop Navigation */}
-        <nav className="hidden lg:flex items-center gap-1 px-4 py-1.5 rounded-full bg-surface-light/60 border border-white/10 backdrop-blur-md shadow-inner">
+        <nav className="redesign-nav-links hidden lg:flex items-center gap-1 px-4 py-1.5 rounded-full bg-surface-light/60 border border-white/10 backdrop-blur-md shadow-inner">
           {navLinks.map((link) => {
             const isActive = activeSection === link.href.substring(1);
             return (
