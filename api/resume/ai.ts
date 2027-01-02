@@ -134,7 +134,7 @@ function extractJson(text: string): any {
   return JSON.parse(cleaned);
 }
 
-export default async function handler(req: any, res: any) {
+async function handleResumeRequest(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
   const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
   if (Buffer.byteLength(rawBody, 'utf8') > MAX_BODY_BYTES) return res.status(413).json({ error: 'Resume data is too large.' });
@@ -192,7 +192,7 @@ export default async function handler(req: any, res: any) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return res.status(503).json({ error: 'AI resume generation is not configured yet.' });
     const configuredModel = (process.env.GEMINI_MODEL || '').trim();
-    const models = Array.from(new Set([configuredModel, 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter(Boolean)));
+    const models = Array.from(new Set([configuredModel, 'gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter(Boolean)));
     let lastProviderError: any = null;
     for (const model of models) {
       const controller = new AbortController();
@@ -206,10 +206,15 @@ export default async function handler(req: any, res: any) {
           signal: controller.signal,
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: mode === 'suggest' ? 512 : 2048 },
+            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: mode === 'suggest' ? 512 : 2048 },
           }),
         });
-        result = await response.json();
+        const responseText = await response.text();
+        try {
+          result = responseText ? JSON.parse(responseText) : {};
+        } catch {
+          result = { error: { message: responseText.slice(0, 500) || 'Gemini returned a non-JSON response.' } };
+        }
       } finally {
         clearTimeout(timeout);
       }
@@ -247,5 +252,17 @@ export default async function handler(req: any, res: any) {
   } catch (error) {
     console.error('AI resume request failed:', error);
     return res.status(502).json({ error: 'Could not generate tailored resume content. Please try again.' });
+  }
+}
+
+
+// Always return JSON from this function, including failures that happen before the provider call.
+export default async function handler(req: any, res: any) {
+  try {
+    return await handleResumeRequest(req, res);
+  } catch (error) {
+    console.error('Unhandled AI resume handler error:', error);
+    if (res.headersSent) return;
+    return res.status(500).json({ error: 'The resume service encountered an unexpected server error. Please retry in a moment.' });
   }
 }
